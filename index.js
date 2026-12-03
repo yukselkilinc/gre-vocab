@@ -185,10 +185,10 @@
             }
             document.body.classList.remove('md:overflow-hidden');
 
-            ['setup-screen','dashboard-screen','settings-screen','study-screen','library-screen','passage-screen'].forEach(id => {
+            ['setup-screen','dashboard-screen','settings-screen','study-screen','library-screen','passage-screen','mastery-screen'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
-                if (id === 'study-screen' || id === 'library-screen' || id === 'passage-screen') {
+                if (id === 'study-screen' || id === 'library-screen' || id === 'passage-screen' || id === 'mastery-screen') {
                     el.classList.add('hidden');
                     el.classList.remove('flex');
                 } else {
@@ -220,6 +220,15 @@
                 document.body.style.touchAction = '';
                 updateMissedUI();
                 updateSetOptions();
+                if (typeof updateMasteryInfo === 'function') updateMasteryInfo();
+            } else if (id === 'mastery-screen') {
+                document.getElementById('mastery-screen').classList.remove('hidden');
+                document.getElementById('mastery-screen').classList.add('flex');
+                document.getElementById('end-session-btn').classList.remove('hidden');
+                document.getElementById('nav-branding').classList.add('hidden');
+                document.querySelector('main').style.paddingTop = '0.5rem';
+                document.body.classList.remove('overflow-hidden');
+                document.body.style.touchAction = '';
             } else if (id === 'study-screen') {
                 document.getElementById('study-screen').classList.remove('hidden');
                 document.getElementById('study-screen').classList.add('flex');
@@ -327,6 +336,7 @@
             if (rawMode === 'flashcard') return 'Flashcard';
             if (rawMode === 'matching') return 'Match';
             if (rawMode === 'fillblanks') return 'Fill in the Blanks';
+            if (rawMode === 'mastery') return 'Mastery';
             return rawMode;
         }
 
@@ -1091,6 +1101,7 @@
                 missedWordsDB: safeLocalStorageGetJSON('greMissedWords', {}),
                 learnedWords: safeLocalStorageGetJSON('learned-words', []),
                 wordStatuses: safeLocalStorageGetJSON('greWordStatuses', {}),
+                masteryDB: safeLocalStorageGetJSON('greMasteryDB', {}),
                 gamification: {
                     streak: localStorage.getItem('greStreak') || '0',
                     wordsToday: localStorage.getItem('greWordsLearnedToday') || '0',
@@ -1184,6 +1195,11 @@
                             localStorage.setItem('greWordStatuses', JSON.stringify(data.wordStatuses));
                         } else {
                             localStorage.removeItem('greWordStatuses');
+                        }
+                        if (data.masteryDB && Object.keys(data.masteryDB).length > 0) {
+                            localStorage.setItem('greMasteryDB', JSON.stringify(data.masteryDB));
+                        } else {
+                            localStorage.removeItem('greMasteryDB');
                         }
                         if (data.gamification) {
                             if (data.gamification.streak) localStorage.setItem('greStreak', data.gamification.streak);
@@ -1439,6 +1455,17 @@
                     }
                     localStorage.setItem('greWordStatuses', JSON.stringify(mergedWordStatuses));
 
+                    // Merge Mastery-mode records: per word, keep whichever device answered it last
+                    let mergedMastery = safeLocalStorageGetJSON('greMasteryDB', {});
+                    if (data.masteryDB) {
+                        for (const k in data.masteryDB) {
+                            const c = data.masteryDB[k];
+                            const l = mergedMastery[k];
+                            if (!l || ((c && c.last) || 0) > (l.last || 0)) mergedMastery[k] = c;
+                        }
+                    }
+                    localStorage.setItem('greMasteryDB', JSON.stringify(mergedMastery));
+
                     if (data.gamification) {
                         const cDate = data.gamification.lastDate;
                         const lDate = localStorage.getItem('greLastStudyDate');
@@ -1691,6 +1718,8 @@
 
         async function resetProgress() {
                 if (!confirm('Reset all progress? This will erase your study data locally and in the cloud.')) return;
+                localStorage.removeItem('greMasteryDB');
+                if (typeof masteryAfterReset === 'function') masteryAfterReset();
                 localStorage.removeItem('greLastSeenWords');
                 localStorage.removeItem('greMissedWords');
                 localStorage.removeItem('greProgressDB');
@@ -1712,6 +1741,7 @@
                         missedWordsDB: {},
                         learnedWords: [],
                         wordStatuses: {},
+                        masteryDB: {},
                         settings: {
                             wordCase: localStorage.getItem('greWordCase'),
                             autoShow: localStorage.getItem('greAutoShowSentences'),
@@ -1758,6 +1788,8 @@
 
         function resetProgressLocal() {
                 if (!confirm('Reset all progress locally? Cloud data will remain unchanged.')) return;
+                localStorage.removeItem('greMasteryDB');
+                if (typeof masteryAfterReset === 'function') masteryAfterReset();
                 localStorage.removeItem('greLastSeenWords');
                 localStorage.removeItem('greMissedWords');
                 localStorage.removeItem('greProgressDB');
@@ -2522,6 +2554,12 @@
             const cat = catSelect.value;
             const set = setSelect.value;
             if(!cat || !set) return;
+
+            // Mastery mode has its own session flow and progress store (mastery.js).
+            if (document.querySelector('input[name="mode"]:checked').value === 'mastery') {
+                startMasterySession();
+                return;
+            }
             
             if (cat === 'Random') {
                 let allWords = [];
@@ -2606,6 +2644,8 @@
             _navStack.push('study-screen');
             mode = document.querySelector('input[name="mode"]:checked').value;
             localStorage.setItem('greStudyMode', mode);
+            // "Review Missed" is a standard-mode session; Mastery has its own screen.
+            if (mode === 'mastery') mode = 'mcq';
 
             // Cancel any pending auto-end timeout from a previous session
             if (sessionEndTimeout) { clearTimeout(sessionEndTimeout); sessionEndTimeout = null; }
@@ -2670,6 +2710,11 @@
         }
 
         function endSession() {
+            // Mastery answers are saved one by one, so leaving needs no confirmation.
+            if (typeof masteryIsActive === 'function' && masteryIsActive()) {
+                exitMasterySession();
+                return;
+            }
             if (sessionEndTimeout) { clearTimeout(sessionEndTimeout); sessionEndTimeout = null; }
             if (document.getElementById('study-screen').classList.contains('hidden')) return;
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();

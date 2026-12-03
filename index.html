@@ -654,13 +654,85 @@
                                 <span class="relative z-10 text-center">Fill in the Blanks</span>
                             </div>
                         </label>
+                        <label class="cursor-pointer relative" title="Mastery">
+                            <input type="radio" name="mode" value="mastery" class="peer sr-only" onchange="localStorage.setItem('greStudyMode', this.value)">
+                            <div class="relative overflow-hidden h-full flex flex-row items-center justify-center px-4 py-3.5 border-2 border-slate-200 dark:border-neutral-700 rounded-xl peer-checked:bg-primary-50 dark:peer-checked:bg-primary-900/30 peer-checked:border-primary-600 dark:peer-checked:border-primary-400 peer-checked:text-primary-700 dark:peer-checked:text-primary-400 font-bold text-sm group gap-3">
+                                <svg class="absolute w-14 h-14 -right-2 -bottom-2 opacity-[0.07] dark:opacity-[0.15] group-hover:opacity-[0.15] dark:group-hover:opacity-[0.25] transition-opacity duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v18M5 4h11l-2 4 2 4H5"></path></svg>
+                                <svg class="w-5 h-5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v18M5 4h11l-2 4 2 4H5"></path></svg>
+                                <span class="relative z-10 text-center">Mastery</span>
+                            </div>
+                        </label>
                     </div>
                 </div>
             </div>
             
+            <div id="mastery-info" class="hidden mt-5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-800/40 p-4">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Mastery progress &middot; this selection</p>
+                <div class="grid grid-cols-4 gap-2 text-center">
+                    <div><div id="mastery-info-mastered" class="text-lg font-bold text-emerald-600 dark:text-emerald-400">0</div><div class="text-[10px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500">Mastered</div></div>
+                    <div><div id="mastery-info-learning" class="text-lg font-bold text-slate-800 dark:text-white">0</div><div class="text-[10px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500">Learning</div></div>
+                    <div><div id="mastery-info-due" class="text-lg font-bold text-primary-600 dark:text-primary-400">0</div><div class="text-[10px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500">Due</div></div>
+                    <div><div id="mastery-info-new" class="text-lg font-bold text-slate-800 dark:text-white">0</div><div class="text-[10px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500">New</div></div>
+                </div>
+                <p id="mastery-info-next" class="text-xs text-slate-400 dark:text-slate-500 mt-3 text-center empty:hidden"></p>
+                <p class="text-xs text-slate-400 dark:text-slate-500 mt-2 text-center">A word is mastered only after correct answers on separate days, in harder and harder formats.</p>
+            </div>
+
             <button id="launch-btn" onclick="startStandardSession()" disabled class="w-full bg-primary-600 hover:bg-primary-700 disabled:bg-slate-300 disabled:dark:bg-neutral-800 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl shadow-md transform transition-all focus:outline-none focus:ring-4 focus:ring-primary-300 mt-8 mb-2">
                 Begin
             </button>
+        </div>
+
+        <div id="mastery-screen" class="hidden w-full max-w-2xl flex-col items-stretch fade-in pb-16">
+            <div class="flex items-end justify-between mt-3 mb-2 px-1">
+                <div class="min-w-0">
+                    <p id="mastery-subtitle" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate"></p>
+                    <p id="mastery-counter" class="text-sm font-semibold text-slate-600 dark:text-slate-300"></p>
+                </div>
+                <div id="mastery-pips" class="flex gap-1.5 pb-1"></div>
+            </div>
+            <div class="w-full bg-slate-200 dark:bg-neutral-800 rounded-full h-1.5 overflow-hidden mb-4">
+                <div id="mastery-progress-fill" class="bg-primary-500 h-1.5 rounded-full transition-all duration-300 ease-out" style="width: 0%"></div>
+            </div>
+
+            <div id="mastery-play">
+                <div class="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-3xl shadow-xl p-6 sm:p-8 text-center">
+                    <div class="flex items-center justify-between mb-5">
+                        <span id="mastery-format-label" class="text-[11px] font-bold uppercase tracking-wider text-primary-600 dark:text-primary-400"></span>
+                        <button onclick="masterySpeakCurrent()" class="p-2 -m-2 rounded-full hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-400 dark:text-slate-500 hover:text-primary-600 dark:hover:text-primary-400 transition-colors focus:outline-none" title="Pronounce word">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                        </button>
+                    </div>
+                    <p id="mastery-prompt-type" class="italic text-slate-400 dark:text-slate-500 text-sm mb-2 empty:hidden"></p>
+                    <div id="mastery-prompt"></div>
+                </div>
+
+                <div id="mastery-options" class="grid grid-cols-1 gap-2.5 mt-4"></div>
+
+                <div id="mastery-typed" class="hidden mt-4">
+                    <p id="mastery-hint" class="hidden text-center font-mono tracking-widest text-xl text-slate-500 dark:text-slate-400 mb-3"></p>
+                    <div class="flex gap-2">
+                        <input id="mastery-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type the word"
+                               class="flex-1 min-w-0 bg-white dark:bg-neutral-900 border-2 border-slate-200 dark:border-neutral-700 focus:border-primary-500 dark:focus:border-primary-400 rounded-xl px-4 py-3 text-lg text-slate-800 dark:text-white focus:outline-none transition-colors">
+                        <button id="mastery-check" onclick="masterySubmitTyped()" class="shrink-0 bg-primary-600 hover:bg-primary-700 disabled:bg-slate-300 disabled:dark:bg-neutral-800 text-white font-bold px-6 rounded-xl shadow-md transition-all focus:outline-none focus:ring-4 focus:ring-primary-300">Check</button>
+                    </div>
+                </div>
+
+                <button id="mastery-skip" onclick="masteryDontKnow()" class="mt-3 mx-auto block text-sm font-semibold text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition-colors focus:outline-none px-3 py-2">I don't know</button>
+
+                <div id="mastery-feedback" class="hidden mt-4">
+                    <div id="mastery-fb-box">
+                        <p id="mastery-fb-verdict"></p>
+                        <p class="mt-2"><span id="mastery-fb-word" class="font-serif text-2xl font-bold text-slate-800 dark:text-white"></span> <span id="mastery-fb-type" class="italic text-slate-400 dark:text-slate-500 text-sm"></span></p>
+                        <p id="mastery-fb-def" class="mt-1 text-slate-700 dark:text-slate-200"></p>
+                        <p id="mastery-fb-example" class="mt-2 text-sm italic text-slate-500 dark:text-slate-400"></p>
+                        <p id="mastery-fb-level" class="mt-3 text-xs font-semibold text-slate-500 dark:text-slate-400"></p>
+                    </div>
+                    <button onclick="masteryNext()" class="w-full mt-3 bg-primary-600 hover:bg-primary-700 text-white font-bold py-4 px-6 rounded-xl shadow-md transition-all focus:outline-none focus:ring-4 focus:ring-primary-300">Continue</button>
+                </div>
+            </div>
+
+            <div id="mastery-summary" class="hidden mt-4 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-3xl shadow-xl p-6 sm:p-8"></div>
         </div>
 
         <div id="study-screen" class="hidden w-full max-w-4xl flex-col items-center fade-in pb-24 h-full relative">
@@ -756,5 +828,6 @@
     </div>
 
     <script src="index.js" defer></script>
+    <script src="mastery.js" defer></script>
 </body>
 </html>

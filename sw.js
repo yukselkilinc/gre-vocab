@@ -3,6 +3,7 @@ const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './index.js',
+  './mastery.js',
   './index.css',
   './memory_palace.html',
   './vocab_groups.html',
