@@ -9,14 +9,14 @@
 //   level 2  familiar     -> shown as: sentence with a blank -> pick the word
 //   level 3  solid        -> shown as: sentence with a blank -> type the word (first letter given)
 //   level 4  strong       -> shown as: sentence with a blank -> type the word (no hint)
-//   level 5  MASTERED     -> maintenance checks at 30, 60, then 120 day gaps
+//   level 5  MASTERED     -> done; never scheduled again
 //
-// Each correct answer moves a word up one level and schedules the next
-// review (10 min, 1 day, 3 days, 7 days, 30 days). Words at level 2+ are
-// only shown once they are due, so mastery needs correct answers on
-// separate days, in progressively harder formats. A wrong answer drops the
-// word two levels (a mastered word drops to level 3), and the word must be
-// answered correctly again later in the same session.
+// Each correct answer moves a word up one level and the next question for it
+// can come up in the same session, so a word can go from new to mastered in
+// one sitting. The only thing scheduled for another day is a miss: a wrong
+// answer drops the word two levels (a mastered word drops to level 3), it
+// must be answered correctly again later in the session, and then it is
+// reviewed again the next day.
 //
 // State lives in localStorage key "greMasteryDB", keyed by "word|type".
 // =========================================================
@@ -33,12 +33,10 @@
 
     const CFG = {
         maxLevel: 5,                                   // level 5 = mastered
-        intervals: { 1: 10 * MIN, 2: 1 * DAY, 3: 3 * DAY, 4: 7 * DAY },
-        masteredBase: 30 * DAY,                        // first maintenance gap
-        masteredMax: 120 * DAY,                        // maintenance gaps double up to this
+        missReview: 1 * DAY,                           // a word answered wrong is reviewed again the next day
+        never: 8.64e15,                                // "due" value for mastered words (never scheduled)
         retryDelay: 1 * MIN,                           // a missed card comes back "soon"
-        learnWindow: 15 * MIN,                         // level 0/1 cards may be shown this early
-        retryGap: 3,                                   // other cards between a miss and its retry
+        retryGap: 3,                                   // other cards between two questions on the same word
         newPerSession: 10,
         maxReviews: 40,
         typoMinLen: 7                                  // typed answers this long forgive 1 typo
@@ -53,14 +51,6 @@
 
     function formatFor(level) {
         return FORMATS[Math.max(0, Math.min(level, FORMATS.length - 1))];
-    }
-
-    function intervalFor(level, rev) {
-        if (level <= 0) return CFG.intervals[1];
-        if (level >= CFG.maxLevel) {
-            return Math.min(CFG.masteredBase * Math.pow(2, Math.min(rev || 0, 2)), CFG.masteredMax);
-        }
-        return CFG.intervals[level];
     }
 
     function newRec() {
@@ -83,17 +73,17 @@
                 // word but does not climb, so a miss always costs a real review.
                 r.pending = false;
                 r.streak = 1;
-                r.due = now + intervalFor(r.lvl, r.rev);
+                r.due = now + CFG.missReview;
                 event = 'recovered';
             } else {
                 r.streak++;
                 if (r.lvl < CFG.maxLevel) {
                     r.lvl++;
-                    r.due = now + intervalFor(r.lvl, r.rev);
+                    r.due = r.lvl === CFG.maxLevel ? CFG.never : now;   // same-day: next level can come up right away
                     event = r.lvl === CFG.maxLevel ? 'mastered' : 'promoted';
                 } else {
                     r.rev++;
-                    r.due = now + intervalFor(CFG.maxLevel, r.rev);
+                    r.due = CFG.never;
                     event = 'maintained';
                 }
             }
@@ -116,9 +106,9 @@
     }
 
     // Orders every card in the pool that can be shown right now.
-    // ctx = { card: cards answered so far, missCard: { key: card# of last miss }, lastKey }
+    // ctx = { card: cards answered so far, missCard: { key: card# it was last answered at }, lastKey }
     function eligible(pool, recs, now, ctx) {
-        const ready = [], due = [], fresh = [], early = [], waiting = [];
+        const ready = [], due = [], fresh = [], waiting = [];
         for (const w of pool) {
             const k = keyOf(w);
             const r = recs[k];
@@ -129,18 +119,17 @@
                 const since = missedAt === undefined ? Infinity : ctx.card - missedAt;
                 (since >= CFG.retryGap ? ready : waiting).push({ w: w, k: k, due: r.due });
             } else if (r.due <= now) {
-                due.push({ w: w, k: k, due: r.due });
-            } else if (r.lvl <= 1 && r.due <= now + CFG.learnWindow) {
-                early.push({ w: w, k: k, due: r.due });
+                const answeredAt = ctx.missCard && ctx.missCard[k];
+                const gap = answeredAt === undefined ? Infinity : ctx.card - answeredAt;
+                (gap >= CFG.retryGap ? due : waiting).push({ w: w, k: k, due: r.due });
             }
         }
         const byDue = (a, b) => (a.due === b.due ? 0 : a.due < b.due ? -1 : 1);
         due.sort(byDue);
-        early.sort(byDue);
-        // Priority: missed cards ready for a retry, due reviews, brand-new words,
-        // learning steps that are almost due, and last of all a miss that has not
-        // had its gap yet (only reached when nothing else is left).
-        return [].concat(ready, due, fresh, early, waiting);
+        // Priority: missed cards ready for a retry, due cards, brand-new words, and
+        // last of all cards that were asked a moment ago (only reached when nothing
+        // else is left).
+        return [].concat(ready, due, fresh, waiting);
     }
 
     // Picks the next card. Returns { word, key, remaining, total } or null when the session is done.
@@ -163,7 +152,7 @@
             seen.add(k);
             const r = recs[k];
             if (!r) fresh.push(w);
-            else if (r.pending || r.due <= now || (r.lvl <= 1 && r.due <= now + CFG.learnWindow)) {
+            else if (r.pending || r.due <= now) {
                 reviews.push({ w: w, due: r.pending ? 0 : r.due });
             }
         }
@@ -192,7 +181,7 @@
             if (!r) { st.fresh++; continue; }
             if (r.lvl >= CFG.maxLevel) st.mastered++; else st.learning++;
             if (r.pending || r.due <= now) st.due++;
-            else if (st.nextDue === null || r.due < st.nextDue) st.nextDue = r.due;
+            else if (r.due < CFG.never && (st.nextDue === null || r.due < st.nextDue)) st.nextDue = r.due;
         }
         return st;
     }
@@ -242,7 +231,7 @@
     }
 
     const core = {
-        CFG: CFG, FORMATS: FORMATS, keyOf: keyOf, formatFor: formatFor, intervalFor: intervalFor,
+        CFG: CFG, FORMATS: FORMATS, keyOf: keyOf, formatFor: formatFor, 
         newRec: newRec, grade: grade, eligible: eligible, pickNext: pickNext, buildPool: buildPool,
         setStats: setStats, normalizeTyped: normalizeTyped, withinOneEdit: withinOneEdit,
         checkTyped: checkTyped, formatWait: formatWait
@@ -273,7 +262,18 @@ const MASTERY_FORMAT_LABELS = {
 
 function masteryEl(id) { return document.getElementById(id); }
 
-function masteryLoadDB() { return safeLocalStorageGetJSON('greMasteryDB', {}); }
+// Progress saved by earlier versions may carry multi-day gaps; pull them in to same-day / next-day.
+function masteryLoadDB() {
+    const db = safeLocalStorageGetJSON('greMasteryDB', {});
+    const C = MasteryCore.CFG;
+    Object.keys(db).forEach(k => {
+        const r = db[k];
+        if (!r) return;
+        if (r.lvl >= C.maxLevel) r.due = C.never;
+        else if (!r.pending && r.due > (r.last || 0) + C.missReview) r.due = (r.last || 0) + C.missReview;
+    });
+    return db;
+}
 
 function masterySaveRec(key, rec) {
     const db = masteryLoadDB();
@@ -330,20 +330,28 @@ function masteryFlat() {
     return out;
 }
 
-// n wrong answers of the same part of speech (falls back to any word).
+// n wrong answers. Mostly other words from the set being studied (so the options
+// are plausible and the set gets reinforced); now and then a word from anywhere
+// in the whole vocabulary, for variety. Same part of speech is preferred.
+const MASTERY_RANDOM_DISTRACTOR_CHANCE = 0.25;
 function masteryDistractors(w, n) {
     const flat = masteryFlat();
+    const setWords = (masterySession && masterySession.setWords) || flat;
     const word = w.word.toLowerCase();
     const type = (w.type || '').toLowerCase();
-    let pool = flat.filter(x => x.word.toLowerCase() !== word && (x.type || '').toLowerCase() === type && x.def !== w.def);
-    if (pool.length < n) pool = flat.filter(x => x.word.toLowerCase() !== word && x.def !== w.def);
-    const picked = [], usedWords = new Set(), usedDefs = new Set();
-    let guard = 0;
-    while (picked.length < n && pool.length && guard++ < 500) {
-        const x = pool[Math.floor(Math.random() * pool.length)];
-        const xw = x.word.toLowerCase();
-        if (usedWords.has(xw) || usedDefs.has(x.def)) continue;
-        usedWords.add(xw); usedDefs.add(x.def);
+    const usedWords = new Set([word]), usedDefs = new Set([w.def]);
+    const picked = [];
+    const usable = x => !usedWords.has(x.word.toLowerCase()) && !usedDefs.has(x.def);
+    const pickFrom = list => {
+        const same = list.filter(x => usable(x) && (x.type || '').toLowerCase() === type);
+        const any = same.length ? same : list.filter(usable);
+        return any.length ? any[Math.floor(Math.random() * any.length)] : null;
+    };
+    for (let i = 0; i < n; i++) {
+        const first = Math.random() < MASTERY_RANDOM_DISTRACTOR_CHANCE ? flat : setWords;
+        const x = pickFrom(first) || pickFrom(setWords) || pickFrom(flat);
+        if (!x) break;
+        usedWords.add(x.word.toLowerCase()); usedDefs.add(x.def);
         picked.push(x);
     }
     return picked;
@@ -399,6 +407,7 @@ function startMasterySession() {
     masterySession = {
         title: sel.title,
         pool: built.pool,
+        setWords: sel.words,
         recs: recs,
         counts: built,
         ctx: { card: 0, missCard: {}, lastKey: null },
@@ -546,7 +555,7 @@ function masteryHandleAnswer(correct, extra) {
 
     S.ctx.card++;
     S.ctx.lastKey = q.key;
-    if (!correct) S.ctx.missCard[q.key] = S.ctx.card;
+    S.ctx.missCard[q.key] = S.ctx.card;
 
     const st = S.stats;
     st.answered++;
@@ -563,12 +572,11 @@ function masteryHandleAnswer(correct, extra) {
 }
 
 function masteryLevelLine(res, now) {
-    const wait = MasteryCore.formatWait(res.rec.due - now);
     switch (res.event) {
-        case 'promoted':   return 'Level ' + res.from + ' → ' + res.to + ' · next review in ' + wait;
-        case 'mastered':   return '🎉 Mastered! Next check in ' + wait;
-        case 'maintained': return 'Still mastered · next check in ' + wait;
-        case 'recovered':  return 'Back on track · stays at level ' + res.to + ' · next review in ' + wait;
+        case 'promoted':   return 'Level ' + res.from + ' → ' + res.to;
+        case 'mastered':   return '🎉 Mastered!';
+        case 'maintained': return 'Still mastered';
+        case 'recovered':  return 'Back on track · stays at level ' + res.to + ' · review again tomorrow';
         case 'lost':       return 'Mastery lost · back to level ' + res.to + ' · you’ll see it again shortly';
         case 'demoted':    return 'Level ' + res.from + ' → ' + res.to + ' · you’ll see it again shortly';
         default:           return 'Stays at level ' + res.to + ' · you’ll see it again shortly';
