@@ -1,16 +1,14 @@
-const CACHE_NAME = 'gre-vocab';
+const CACHE_NAME = 'gre-vocab-v2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './index.js',
   './mastery.js',
   './index.css',
-  './memory_palace.html',
-  './vocab_groups.html',
+  './apple.css',
   './database.js',
   './manifest.json',
   './icon.svg',
-  './palace_icon.svg',
   'https://cdn.tailwindcss.com'
 ];
 

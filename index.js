@@ -123,7 +123,6 @@
             if (changed) localStorage.setItem('greLastSeenWords', JSON.stringify(migrated));
         })();
         let progressDB = safeLocalStorageGetJSON('greProgressDB', {});
-        let hasUnsavedChanges = false;
 
         // Swipe & Toss state variables
         let preventNextFlip = false;
@@ -178,6 +177,8 @@
         let _navStack = ['setup-screen'];
 
         function _hideAllContentScreens() {
+            // Grouped-background look belongs to the redesigned screens only (_showScreen re-adds it).
+            document.body.classList.remove('ah-on');
             // Reset PC-only scroll locks
             const mainEl = document.querySelector('main');
             if (mainEl) {
@@ -185,10 +186,10 @@
             }
             document.body.classList.remove('md:overflow-hidden');
 
-            ['setup-screen','dashboard-screen','settings-screen','study-screen','library-screen','passage-screen','mastery-screen'].forEach(id => {
+            ['setup-screen','settings-screen','study-screen','mastery-screen'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
-                if (id === 'study-screen' || id === 'library-screen' || id === 'passage-screen' || id === 'mastery-screen') {
+                if (id === 'study-screen' || id === 'mastery-screen') {
                     el.classList.add('hidden');
                     el.classList.remove('flex');
                 } else {
@@ -202,15 +203,8 @@
 
         function _showScreen(id) {
             _hideAllContentScreens();
-            const brandTitle = document.getElementById('nav-brand-title');
-            if (brandTitle) {
-                if (id === 'passage-screen') {
-                    brandTitle.innerText = "GRE Verbal Reasoning";
-                } else {
-                    brandTitle.innerText = "GRE Vocab";
-                }
-            }
-
+            // The redesigned screens (home + Mastery) get the grouped-background look; other pages are untouched.
+            if (id === 'setup-screen' || id === 'mastery-screen') document.body.classList.add('ah-on');
             if (id === 'setup-screen') {
                 document.getElementById('setup-screen').classList.remove('hidden');
                 document.getElementById('end-session-btn').classList.add('hidden');
@@ -221,6 +215,7 @@
                 updateMissedUI();
                 updateSetOptions();
                 if (typeof updateMasteryInfo === 'function') updateMasteryInfo();
+                if (typeof renderHomeHeader === 'function') renderHomeHeader();
             } else if (id === 'mastery-screen') {
                 document.getElementById('mastery-screen').classList.remove('hidden');
                 document.getElementById('mastery-screen').classList.add('flex');
@@ -239,29 +234,6 @@
                 document.getElementById('game-header').classList.add('flex');
                 document.body.classList.add('overflow-hidden');
                 document.body.style.touchAction = 'none';
-            } else if (id === 'library-screen') {
-                document.getElementById('library-screen').classList.remove('hidden');
-                document.getElementById('library-screen').classList.add('flex');
-                document.getElementById('end-session-btn').classList.add('hidden');
-                document.getElementById('nav-branding').classList.remove('hidden');
-                document.querySelector('main').style.paddingTop = 'max(1.25rem, 2.5vh)';
-                document.body.classList.remove('overflow-hidden');
-                document.body.style.touchAction = '';
-            } else if (id === 'passage-screen') {
-                document.getElementById('passage-screen').classList.remove('hidden');
-                document.getElementById('passage-screen').classList.add('flex');
-                document.getElementById('end-session-btn').classList.add('hidden');
-                document.getElementById('nav-branding').classList.remove('hidden');
-                document.querySelector('main').style.paddingTop = 'max(1.25rem, 2.5vh)';
-                
-                // Lock body/main scrolling on PC only
-                const mainEl = document.querySelector('main');
-                if (mainEl) {
-                    mainEl.classList.add('md:overflow-hidden');
-                }
-                document.body.classList.add('md:overflow-hidden');
-                
-                document.body.style.touchAction = '';
             } else {
                 document.getElementById(id).classList.remove('hidden');
                 document.getElementById('end-session-btn').classList.add('hidden');
@@ -292,45 +264,6 @@
             _showScreen(_navStack[_navStack.length - 1] || 'setup-screen');
         }
 
-        function toggleMoreNavMenu() {
-            const menu = document.getElementById('nav-more-menu');
-            const btn = document.getElementById('more-nav-btn');
-            const isOpen = menu.classList.contains('expanded');
-            
-            if (!isOpen) {
-                menu.classList.add('expanded');
-                btn.querySelector('svg').classList.add('rotate-90');
-            } else {
-                menu.classList.remove('expanded');
-                btn.querySelector('svg').classList.remove('rotate-90');
-            }
-            haptic();
-        }
-
-        function goToMemoryPalace() {
-            if (_navStack.includes('study-screen') && !confirm('Leave your current study session and go to Memory Palace? Progress will be saved.')) {
-                return;
-            }
-            window.location.href = 'memory_palace.html';
-        }
-
-        function goToVocabGroups() {
-            if (_navStack.includes('study-screen') && !confirm('Leave your current study session and go to Vocab Groups? Progress will be saved.')) {
-                return;
-            }
-            window.location.href = 'vocab_groups.html';
-        }
-
-        // =========================================================
-        // LIBRARY MODULE
-        // =========================================================
-        let libraryState = {
-            view: 'tomes', // 'tomes', 'books', 'words'
-            category: null,
-            set: null,
-            sort: 'az'
-        };
-
         function getFriendlyModeName(rawMode) {
             if (rawMode === 'mcq') return 'Quiz';
             if (rawMode === 'flashcard') return 'Flashcard';
@@ -353,632 +286,6 @@
             };
             
             localStorage.setItem('greWordStatuses', JSON.stringify(wordStatuses));
-            hasUnsavedChanges = true;
-
-            if (status === 'mastered' && localStorage.getItem('greSyncMasteredToLearned') === 'true') {
-                const learnedList = safeLocalStorageGetJSON('learned-words', []);
-                const learnedSet = new Set(learnedList.map(w => w.trim().toLowerCase()));
-                if (!learnedSet.has(cleanWord)) {
-                    learnedSet.add(cleanWord);
-                    localStorage.setItem('learned-words', JSON.stringify(Array.from(learnedSet)));
-                }
-            }
-        }
-
-        function goToLibrary() {
-            if (_navStack.includes('study-screen') && !confirm('Leave your current study session and open the Library? Progress will be saved.')) {
-                return;
-            }
-            _navStack = ['setup-screen', 'library-screen'];
-            _showScreen('library-screen');
-            showLibraryTomes();
-        }
-
-        function libraryBack() {
-            if (libraryState.view === 'words') {
-                selectLibraryCategory(libraryState.category);
-            } else if (libraryState.view === 'books') {
-                showLibraryTomes();
-            } else {
-                _navStack.pop();
-                _showScreen('setup-screen');
-            }
-        }
-
-        function showLibraryTomes() {
-            libraryState.view = 'tomes';
-            libraryState.category = null;
-            libraryState.set = null;
-
-            document.getElementById('library-title').innerText = "Library";
-            document.getElementById('library-subtitle').innerText = "Choose a category to browse";
-
-            renderLibrarySubActions();
-
-            const container = document.getElementById('library-content');
-            container.scrollTop = 0;
-            const mainEl = document.querySelector('main');
-            if (mainEl) mainEl.scrollTop = 0;
-
-            const categories = Object.keys(vocabularyDB).filter(cat => Object.keys(vocabularyDB[cat]).length > 0);
-
-            if (categories.length === 0) {
-                container.innerHTML = `<div class="text-center py-12 text-slate-400 dark:text-slate-500 font-medium">No categories found. Load database.js first.</div>`;
-                return;
-            }
-
-            // Read learned words
-            const learnedList = safeLocalStorageGetJSON('learned-words', []);
-            const learnedSet = new Set(learnedList.map(w => w.trim().toLowerCase()));
-
-            // Generate category cards
-            const gridHTML = `
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-2">
-                    ${categories.map((cat, idx) => {
-                        // Count sets and total words
-                        const sets = Object.keys(vocabularyDB[cat]);
-                        let wordCount = 0;
-                        let completedBooks = 0;
-                        
-                        sets.forEach(s => {
-                            const setWords = vocabularyDB[cat][s];
-                            const totalWords = setWords.length;
-                            const learnedCount = setWords.filter(w => learnedSet.has(w.word.trim().toLowerCase())).length;
-                            if (totalWords > 0 && learnedCount === totalWords) {
-                                completedBooks++;
-                            }
-                            wordCount += totalWords;
-                        });
-
-                        const completionText = completedBooks > 0
-                            ? ` • <span class="text-emerald-600 dark:text-emerald-400 font-semibold">${completedBooks} completed</span>`
-                            : '';
-
-                        return `
-                            <div onclick="selectLibraryCategory('${cat}')" class="tome-card rounded-2xl p-6 cursor-pointer flex flex-col justify-between min-h-[140px] shadow-sm relative overflow-hidden group">
-                                <div class="relative z-10">
-                                    <h3 class="text-lg sm:text-xl font-bold font-serif text-slate-800 dark:text-white mb-1 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">${cat}</h3>
-                                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">${sets.length} Books${completionText}</p>
-                                </div>
-                                <div class="flex justify-between items-end mt-4 relative z-10">
-                                    <span class="text-xs font-semibold px-2.5 py-1 bg-white/60 dark:bg-neutral-800/80 backdrop-blur-sm border border-slate-200/50 dark:border-neutral-700/50 rounded-full text-slate-600 dark:text-slate-300">${wordCount} Words</span>
-                                    <span class="text-primary-600 dark:text-primary-400 text-sm font-semibold inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                        Browse
-                                        <svg class="w-4 h-4 transform group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-                                    </span>
-                                </div>
-                                <!-- Background watermark icon -->
-                                <svg class="absolute -right-4 -bottom-4 w-24 h-24 text-slate-200/40 dark:text-neutral-800/20 transform -rotate-12 pointer-events-none transition-transform group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-                                </svg>
-                            </div>
-                        `;
-                    }).join('')}
-                </div>
-            `;
-            container.innerHTML = gridHTML;
-        }
-
-        function selectLibraryCategory(cat) {
-            libraryState.view = 'books';
-            libraryState.category = cat;
-            libraryState.set = null;
-
-            document.getElementById('library-title').innerText = cat;
-            document.getElementById('library-subtitle').innerText = "Choose a book to read";
-
-            const actionsContainer = document.getElementById('library-sub-actions');
-            if (actionsContainer) {
-                actionsContainer.innerHTML = '';
-            }
-
-            const container = document.getElementById('library-content');
-            container.scrollTop = 0;
-            const mainEl = document.querySelector('main');
-            if (mainEl) mainEl.scrollTop = 0;
-
-            const sets = Object.keys(vocabularyDB[cat] || {});
-
-            if (sets.length === 0) {
-                container.innerHTML = `<div class="text-center py-12 text-slate-400 dark:text-slate-500 font-medium">No books found in this category.</div>`;
-                return;
-            }
-
-            // Read learned words
-            const learnedList = safeLocalStorageGetJSON('learned-words', []);
-            const learnedSet = new Set(learnedList.map(w => w.trim().toLowerCase()));
-
-            // Build detailed book items
-            const bookDetailsList = sets.map(s => {
-                const setWords = [...vocabularyDB[cat][s]];
-                const totalWords = setWords.length;
-                const learnedCount = setWords.filter(w => learnedSet.has(w.word.trim().toLowerCase())).length;
-                const ratio = totalWords > 0 ? (learnedCount / totalWords) : 0;
-                return {
-                    name: s,
-                    words: setWords,
-                    totalWords,
-                    learnedCount,
-                    ratio
-                };
-            });
-
-            // Sort by progress descending. If equal, sort numerically (Set 1 before Set 2)
-            bookDetailsList.sort((a, b) => {
-                if (b.ratio !== a.ratio) {
-                    return b.ratio - a.ratio; // progress descending
-                }
-                return a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: 'base'});
-            });
-
-            // Render shelves of books
-            // We group books into rows of 4 for beautiful visual presentation
-            const booksPerRow = 4;
-            let shelfHTML = `<div class="flex flex-col gap-2 p-2">`;
-
-            for (let i = 0; i < bookDetailsList.length; i += booksPerRow) {
-                const rowDetails = bookDetailsList.slice(i, i + booksPerRow);
-                shelfHTML += `
-                    <div class="library-shelf-container">
-                        ${rowDetails.map((book, idx) => {
-                            const s = book.name;
-                            const setWords = [...book.words].sort((a, b) => a.word.localeCompare(b.word));
-                            const totalWords = book.totalWords;
-                            const learnedCount = book.learnedCount;
-                            const isFullyLearned = (totalWords > 0 && learnedCount === totalWords);
-                            const fullyLearnedClass = isFullyLearned ? " fully-learned" : "";
-
-                            const firstWord = setWords[0] ? setWords[0].word : '';
-                            const lastWord = setWords[setWords.length - 1] ? setWords[setWords.length - 1].word : '';
-                            
-                            // Format according to word casing settings
-                            const displayFirst = formatWordBySetting(firstWord);
-                            const displayLast = formatWordBySetting(lastWord);
-
-                            // Generate a distinct book cover color based on category and set index
-                            const bookColors = [
-                                'from-[#881337] to-[#4c0519] border-rose-950', // deep crimson
-                                'from-[#064e3b] to-[#022c22] border-emerald-950', // emerald green
-                                'from-[#1e3a8a] to-[#172554] border-blue-950', // navy blue
-                                'from-[#701a75] to-[#4a044e] border-fuchsia-950', // deep purple
-                                'from-[#7c2d12] to-[#451a03] border-orange-950', // warm brown
-                                'from-[#115e59] to-[#134e4a] border-teal-950'  // teal
-                            ];
-                            const coverColor = bookColors[(i + idx) % bookColors.length];
-
-                            return `
-                                <div class="book-container">
-                                    <div onclick="openLibraryBook('${s}')" class="book-cover bg-gradient-to-br ${coverColor} border-t border-r border-b${fullyLearnedClass}">
-                                        <div class="book-spine-label">${cat}</div>
-                                        <div class="book-title-container">
-                                            <div class="book-title">${s}</div>
-                                            <div class="text-[9px] sm:text-[10px] opacity-80 mt-1 font-sans">Learned ${learnedCount}/${totalWords} words</div>
-                                        </div>
-                                        <div class="book-range">${displayFirst}<br/><span class="opacity-50 text-[10px]">to</span><br/>${displayLast}</div>
-                                    </div>
-                                </div>
-                            `;
-                        }).join('')}
-                    </div>
-                    <div class="shelf-wood"></div>
-                `;
-            }
-            shelfHTML += `</div>`;
-            container.innerHTML = shelfHTML;
-        }
-
-        function openLibraryBook(set) {
-            libraryState.view = 'words';
-            libraryState.set = set;
-
-            const cat = libraryState.category;
-            document.getElementById('library-title').innerText = `${cat} / ${set}`;
-            document.getElementById('library-subtitle').innerText = "Double tap to mark learned";
-
-            const actionsContainer = document.getElementById('library-sub-actions');
-            if (actionsContainer) {
-                actionsContainer.innerHTML = '';
-            }
-
-            const container = document.getElementById('library-content');
-            container.scrollTop = 0;
-            const mainEl = document.querySelector('main');
-            if (mainEl) mainEl.scrollTop = 0;
-
-            const sortedWords = [...vocabularyDB[cat][set]].sort((a, b) => a.word.localeCompare(b.word));
-
-            if (sortedWords.length === 0) {
-                container.innerHTML = `<div class="text-center py-12 text-slate-400 dark:text-slate-500 font-medium">No words found in this book.</div>`;
-                return;
-            }
-
-            const learnedList = safeLocalStorageGetJSON('learned-words', []);
-            const learnedSet = new Set(learnedList.map(w => w.trim().toLowerCase()));
-            const wordStatuses = safeLocalStorageGetJSON('greWordStatuses', {});
-
-            // Generate Word List
-            const listHTML = `
-                <div class="space-y-4 p-2 pb-12">
-                    <div class="flex flex-col gap-3 bg-slate-50 dark:bg-neutral-800/40 px-2.5 sm:px-3.5 py-3 rounded-xl border border-slate-200/50 dark:border-neutral-800/50 mb-4 shrink-0">
-                        <div class="flex justify-between items-center">
-                            <span class="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300" id="library-word-count">${sortedWords.length} Words in Book</span>
-                            <button onclick="toggleAllLibraryExamples(this)" class="px-3 py-1.5 bg-primary-600 text-white hover:bg-primary-700 rounded-lg text-xs font-semibold shadow-sm transition-colors focus:outline-none">
-                                Expand All Examples
-                            </button>
-                        </div>
-                        <div class="flex items-center gap-x-2.5 sm:gap-x-4 gap-y-2 text-xs font-semibold text-slate-500 dark:text-slate-400 border-t border-slate-200/50 dark:border-neutral-800/50 pt-2.5 mt-1 select-none flex-wrap">
-                            <label class="inline-flex items-center gap-1.5 cursor-pointer hover:text-slate-800 dark:hover:text-neutral-200 transition-colors">
-                                <input type="radio" name="lib-filter" value="all" checked onchange="filterLibraryWords(this.value)" class="w-3.5 h-3.5 accent-primary-600 dark:accent-primary-400 cursor-pointer">
-                                <span>All</span>
-                            </label>
-                            <label class="inline-flex items-center gap-1.5 cursor-pointer hover:text-slate-800 dark:hover:text-neutral-200 transition-colors">
-                                <input type="radio" name="lib-filter" value="mastered" onchange="filterLibraryWords(this.value)" class="w-3.5 h-3.5 accent-primary-600 dark:accent-primary-400 cursor-pointer">
-                                <span>Mastered</span>
-                            </label>
-                            <label class="inline-flex items-center gap-1.5 cursor-pointer hover:text-slate-800 dark:hover:text-neutral-200 transition-colors">
-                                <input type="radio" name="lib-filter" value="review" onchange="filterLibraryWords(this.value)" class="w-3.5 h-3.5 accent-primary-600 dark:accent-primary-400 cursor-pointer">
-                                <span>In Review</span>
-                            </label>
-                            <label class="inline-flex items-center gap-1.5 cursor-pointer hover:text-slate-800 dark:hover:text-neutral-200 transition-colors">
-                                <input type="radio" name="lib-filter" value="notseen" onchange="filterLibraryWords(this.value)" class="w-3.5 h-3.5 accent-primary-600 dark:accent-primary-400 cursor-pointer">
-                                <span>Not Seen</span>
-                            </label>
-                        </div>
-                    </div>
-                    ${sortedWords.map((w, idx) => {
-                        const wordId = `lib-word-ex-${idx}`;
-                        // We will check if both examples exist
-                        const sentence1 = w.example || "";
-                        const sentence2 = w.long_example || "";
-                        const hasExamples = sentence1 || sentence2;
-                        
-                        // Format according to word casing settings
-                        const displayWord = formatWordBySetting(w.word);
-                        
-                        const isWordLearned = learnedSet.has(w.word.trim().toLowerCase());
-                        const learnedClass = isWordLearned ? " learned" : "";
-
-                        const cleanWord = w.word.trim().toLowerCase();
-                        const statusEntry = wordStatuses[cleanWord];
-                        
-                        let statusType = 'notseen';
-                        if (isWordLearned || (statusEntry && statusEntry.status === 'mastered')) {
-                            statusType = 'mastered';
-                        } else if ((w.word in missedWordsDB) || (cleanWord in missedWordsDB) || (statusEntry && statusEntry.status === 'bookmarked')) {
-                            statusType = 'review';
-                        }
-
-                        return `
-                            <div class="library-word-card p-4 sm:p-5 flex flex-col gap-3 transition-colors duration-200 cursor-pointer${learnedClass}" data-status="${statusType}" onpointerdown="handleLibraryWordPointerDown(event, this, '${w.word.replace(/'/g, "\\'")}')" onpointerup="handleLibraryWordPointerUp(event, this, '${w.word.replace(/'/g, "\\'")}')">
-                                <div class="flex items-start justify-between gap-3 w-full">
-                                    <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                                        <h3 class="text-lg sm:text-xl font-bold font-serif text-slate-800 dark:text-white flex items-center gap-1.5">
-                                            <span>${displayWord}</span>
-                                            <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 hidden learned-check-icon shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
-                                        </h3>
-                                        <span class="px-2 py-0.5 bg-slate-100 dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 rounded-full text-xs text-slate-500 dark:text-slate-400 font-mono italic">${w.type}</span>
-                                    </div>
-                                    ${hasExamples ? `
-                                        <button onclick="toggleLibraryWordExamples(this, '${wordId}')" class="shrink-0 px-3 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 border border-slate-200 dark:border-neutral-700 rounded-full text-xs font-semibold text-slate-600 dark:text-slate-300 transition-colors focus:outline-none inline-flex items-center gap-1.5">
-                                            <span class="hidden sm:inline">Show Examples</span>
-                                            <span class="inline sm:hidden [@media(max-width:350px)]:hidden">Examples</span>
-                                            <span class="[@media(max-width:350px)]:inline hidden">Ex.</span>
-                                            <svg class="w-3.5 h-3.5 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
-                                        </button>
-                                    ` : ''}
-                                </div>
-                                <div class="text-sm sm:text-[15px] text-slate-700 dark:text-slate-200 leading-relaxed font-medium">
-                                    ${w.def}
-                                </div>
-                                
-                                ${hasExamples ? `
-                                    <div id="${wordId}" class="hidden flex flex-col gap-3 border-t border-slate-100 dark:border-neutral-800 pt-3 mt-1 fade-in-slow">
-                                        ${sentence1 ? `
-                                            <div class="pl-3.5 border-l-2 border-slate-300 dark:border-white">
-                                                <p class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-0.5">Example 1</p>
-                                                <p class="font-serif italic text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">${sentence1}</p>
-                                            </div>
-                                        ` : ''}
-                                        ${sentence2 ? `
-                                            <div class="pl-3.5 border-l-2 border-primary-500 dark:border-primary-600">
-                                                <p class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-0.5">Example 2</p>
-                                                <p class="font-serif italic text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed">${sentence2}</p>
-                                            </div>
-                                        ` : ''}
-                                    </div>
-                                ` : ''}
-                            </div>
-                        `;
-                    }).join('')}
-                </div>
-            `;
-            container.innerHTML = listHTML;
-        }
-
-        function filterLibraryWords(val) {
-            const cards = document.querySelectorAll('.library-word-card');
-            let visibleCount = 0;
-            cards.forEach(card => {
-                const status = card.dataset.status;
-                if (val === 'all' || status === val) {
-                    card.classList.remove('hidden');
-                    visibleCount++;
-                } else {
-                    card.classList.add('hidden');
-                }
-            });
-            const countEl = document.getElementById('library-word-count');
-            if (countEl) {
-                const suffix = visibleCount === 1 ? 'Word' : 'Words';
-                if (val === 'all') {
-                    countEl.innerText = `${visibleCount} ${suffix} in Book`;
-                } else if (val === 'mastered') {
-                    countEl.innerText = `${visibleCount} Mastered ${suffix}`;
-                } else if (val === 'review') {
-                    countEl.innerText = `${visibleCount} ${suffix} in Review`;
-                } else if (val === 'notseen') {
-                    countEl.innerText = `${visibleCount} Not Seen ${suffix}`;
-                }
-            }
-        }
-
-        function toggleSyncMasteredToLearned(checked) {
-            localStorage.setItem('greSyncMasteredToLearned', checked ? 'true' : 'false');
-            if (checked) {
-                syncAllMasteredToLearned();
-            }
-        }
-
-        function syncAllMasteredToLearned() {
-            const learnedList = safeLocalStorageGetJSON('learned-words', []);
-            const learnedSet = new Set(learnedList.map(w => w.trim().toLowerCase()));
-            let changed = false;
-
-            // 1. Check greWordStatuses
-            const wordStatuses = safeLocalStorageGetJSON('greWordStatuses', {});
-            for (const word in wordStatuses) {
-                if (wordStatuses[word].status === 'mastered') {
-                    const cleanWord = word.trim().toLowerCase();
-                    if (!learnedSet.has(cleanWord)) {
-                        learnedSet.add(cleanWord);
-                        changed = true;
-                    }
-                }
-            }
-
-            // 2. Check vocabularyDB for isMasteredWord
-            Object.keys(vocabularyDB).forEach(cat => {
-                Object.keys(vocabularyDB[cat]).forEach(set => {
-                    vocabularyDB[cat][set].forEach(w => {
-                        if (isMasteredWord(w)) {
-                            const cleanWord = w.word.trim().toLowerCase();
-                            if (!learnedSet.has(cleanWord)) {
-                                learnedSet.add(cleanWord);
-                                changed = true;
-                            }
-                        }
-                    });
-                });
-            });
-
-            if (changed) {
-                localStorage.setItem('learned-words', JSON.stringify(Array.from(learnedSet)));
-                hasUnsavedChanges = true;
-                pushToCloud();
-                showToast("Mastered words synced to learned list", "success");
-            }
-        }
-
-        function getUnsyncedMasteredCount() {
-            const learnedList = safeLocalStorageGetJSON('learned-words', []);
-            const learnedSet = new Set(learnedList.map(w => w.trim().toLowerCase()));
-            const masteredSet = new Set();
-
-            const wordStatuses = safeLocalStorageGetJSON('greWordStatuses', {});
-            for (const word in wordStatuses) {
-                if (wordStatuses[word].status === 'mastered') {
-                    masteredSet.add(word.trim().toLowerCase());
-                }
-            }
-
-            Object.keys(vocabularyDB).forEach(cat => {
-                Object.keys(vocabularyDB[cat]).forEach(set => {
-                    vocabularyDB[cat][set].forEach(w => {
-                        if (isMasteredWord(w)) {
-                            masteredSet.add(w.word.trim().toLowerCase());
-                        }
-                    });
-                });
-            });
-
-            let count = 0;
-            masteredSet.forEach(w => {
-                if (!learnedSet.has(w)) {
-                    count++;
-                }
-            });
-            return count;
-        }
-
-        function renderLibrarySubActions() {
-            const actionsContainer = document.getElementById('library-sub-actions');
-            if (!actionsContainer) return;
-            
-            const isEnabled = localStorage.getItem('greSyncMasteredToLearned') === 'true';
-            
-            actionsContainer.innerHTML = `
-                <div class="flex items-center gap-2">
-                    <label class="relative inline-flex items-center cursor-pointer flex-shrink-0" style="-webkit-tap-highlight-color: transparent;">
-                        <input type="checkbox" switch id="setting-sync-mastered" onchange="haptic(); handleSyncMasteredClick(this.checked)" class="sr-only peer" ${isEnabled ? 'checked' : ''}>
-                        <div class="w-11 h-6 bg-slate-200 dark:bg-neutral-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-slate-300 dark:after:border-slate-600 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
-                    </label>
-                    
-                    <div class="relative inline-block">
-                        <button id="sync-help-btn"
-                            onmouseenter="showLibraryTooltip()" onmouseleave="hideLibraryTooltip()" ontouchstart="showLibraryTooltipTouch()"
-                            class="flex items-center justify-center w-5 h-5 rounded-full border border-slate-300 dark:border-neutral-700 text-slate-500 dark:text-slate-400 text-[10px] font-bold transition-colors focus:outline-none hover:bg-slate-50 dark:hover:bg-neutral-800"
-                            style="-webkit-tap-highlight-color: transparent;">
-                            ?
-                        </button>
-                        <div id="library-tooltip" class="absolute top-full right-0 mt-2 w-48 sm:w-56 z-[250] bg-slate-800 dark:bg-neutral-800 text-slate-100 text-xs font-medium rounded-lg py-2 px-3 shadow-xl border border-slate-700 dark:border-neutral-700 opacity-0 pointer-events-none transition-opacity duration-150 text-left leading-normal whitespace-normal">
-                            Mark past and future mastered words as learned
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-
-        function handleSyncMasteredClick(checked) {
-            setTimeout(() => {
-                const isEnabled = localStorage.getItem('greSyncMasteredToLearned') === 'true';
-                if (checked) {
-                    const count = getUnsyncedMasteredCount();
-                    if (confirm(`Mark past and future mastered words in any game mode as learned? This will mark ${count} words as learned.`)) {
-                        toggleSyncMasteredToLearned(true);
-                        renderLibrarySubActions();
-                    } else {
-                        const cb = document.getElementById('setting-sync-mastered');
-                        if (cb) cb.checked = false;
-                    }
-                } else {
-                    if (confirm("Stop marking future mastered words as learned?")) {
-                        toggleSyncMasteredToLearned(false);
-                        renderLibrarySubActions();
-                    } else {
-                        const cb = document.getElementById('setting-sync-mastered');
-                        if (cb) cb.checked = true;
-                    }
-                }
-            }, 50);
-        }
-
-        let tooltipTimeout = null;
-        function showLibraryTooltip() {
-            const tooltip = document.getElementById('library-tooltip');
-            if (tooltip) {
-                if (tooltipTimeout) { clearTimeout(tooltipTimeout); tooltipTimeout = null; }
-                tooltip.classList.remove('opacity-0', 'pointer-events-none');
-                tooltip.classList.add('opacity-100');
-            }
-        }
-
-        function hideLibraryTooltip() {
-            const tooltip = document.getElementById('library-tooltip');
-            if (tooltip) {
-                tooltip.classList.remove('opacity-100');
-                tooltip.classList.add('opacity-0', 'pointer-events-none');
-            }
-        }
-
-        function showLibraryTooltipTouch() {
-            showLibraryTooltip();
-            if (tooltipTimeout) clearTimeout(tooltipTimeout);
-            tooltipTimeout = setTimeout(() => {
-                hideLibraryTooltip();
-            }, 3000);
-        }
-
-        function handleLibraryWordPointerDown(event, cardEl, word) {
-            if (event.target.closest('button') || event.target.closest('a')) {
-                return;
-            }
-            if (!event.isPrimary) return;
-            cardEl.dataset.startX = event.clientX.toString();
-            cardEl.dataset.startY = event.clientY.toString();
-            cardEl.dataset.tapTime = Date.now().toString();
-        }
-
-        function handleLibraryWordPointerUp(event, cardEl, word) {
-            if (event.target.closest('button') || event.target.closest('a')) {
-                return;
-            }
-            if (!event.isPrimary) return;
-
-            const startX = parseFloat(cardEl.dataset.startX || '0');
-            const startY = parseFloat(cardEl.dataset.startY || '0');
-            const tapTime = parseInt(cardEl.dataset.tapTime || '0', 10);
-            
-            const dist = Math.hypot(event.clientX - startX, event.clientY - startY);
-            const duration = Date.now() - tapTime;
-            
-            // If they moved less than 12px (not scrolling) and lifted within 250ms (clean tap)
-            if (dist < 12 && duration < 250) {
-                const now = Date.now();
-                const lastTap = parseInt(cardEl.dataset.lastTap || '0', 10);
-                
-                if (now - lastTap < 300) {
-                    toggleLibraryWordLearned(cardEl, word);
-                    cardEl.dataset.lastTap = '0'; // Reset so subsequent taps don't toggle immediately
-                } else {
-                    cardEl.dataset.lastTap = now.toString();
-                }
-            }
-        }
-
-        function toggleLibraryWordLearned(cardEl, word) {
-            const cleanWord = word.trim().toLowerCase();
-            const learnedList = safeLocalStorageGetJSON('learned-words', []);
-            const learnedSet = new Set(learnedList.map(w => w.trim().toLowerCase()));
-
-            if (learnedSet.has(cleanWord)) {
-                learnedSet.delete(cleanWord);
-                cardEl.classList.remove('learned');
-            } else {
-                learnedSet.add(cleanWord);
-                cardEl.classList.add('learned');
-            }
-
-            localStorage.setItem('learned-words', JSON.stringify(Array.from(learnedSet)));
-            hasUnsavedChanges = true;
-            pushToCloud();
-            haptic();
-        }
-
-        function toggleLibraryWordExamples(btn, elementId, forceState) {
-            const el = document.getElementById(elementId);
-            if (!el) return;
-            const svg = btn.querySelector('svg');
-            const spans = btn.querySelectorAll('span');
-
-            const isCurrentlyHidden = el.classList.contains('hidden');
-            const shouldShow = forceState !== undefined ? forceState : isCurrentlyHidden;
-
-            if (shouldShow) {
-                el.classList.remove('hidden');
-                if (spans[0]) spans[0].innerText = "Hide Examples";
-                if (spans[1]) spans[1].innerText = "Hide";
-                if (spans[2]) spans[2].innerText = "Hide";
-                if (svg) svg.classList.add('rotate-180');
-            } else {
-                el.classList.add('hidden');
-                if (spans[0]) spans[0].innerText = "Show Examples";
-                if (spans[1]) spans[1].innerText = "Examples";
-                if (spans[2]) spans[2].innerText = "Ex.";
-                if (svg) svg.classList.remove('rotate-180');
-            }
-        }
-
-        function toggleAllLibraryExamples(btn) {
-            const allCards = document.querySelectorAll('.library-word-card');
-            const expandAll = btn.innerText.includes('Expand');
-
-            allCards.forEach(card => {
-                const toggleBtn = card.querySelector('button[onclick^="toggleLibraryWordExamples"]');
-                const exContainer = card.querySelector('[id^="lib-word-ex-"]');
-                if (toggleBtn && exContainer) {
-                    toggleLibraryWordExamples(toggleBtn, exContainer.id, expandAll);
-                }
-            });
-
-            if (expandAll) {
-                btn.innerText = "Collapse All Examples";
-                btn.classList.remove('bg-primary-600', 'hover:bg-primary-700');
-                btn.classList.add('bg-slate-600', 'hover:bg-slate-700');
-            } else {
-                btn.innerText = "Expand All Examples";
-                btn.classList.add('bg-primary-600', 'hover:bg-primary-700');
-                btn.classList.remove('bg-slate-600', 'hover:bg-slate-700');
-            }
         }
 
         function haptic() {
@@ -1040,255 +347,7 @@
             }
         }
 
-        function toggleDashboardModal() {
-            const isHidden = document.getElementById('dashboard-screen').classList.contains('hidden');
-            if (isHidden) {
-                if (_navStack.includes('study-screen') && !confirm('Leave your current study session and go to Dashboard? Progress will be saved.')) {
-                    return;
-                }
-                _navStack.push('dashboard-screen');
-                updateDashboard();
-                _showScreen('dashboard-screen');
-            } else {
-                showSetup();
-            }
-        }
-
         initThemeIcon(); 
-
-        // =========================================================
-        // 2.5 CLOUD SYNC LOGIC
-        // =========================================================
-        const SUPABASE_URL = "https://ejxiptrgbcqezleafbcy.supabase.co";
-        const SUPABASE_ANON_KEY = "sb_publishable_qhoYqU_u2FXCVnGvt64Thw_D9eADKqf";
-        const CLOUD_PREFIX = "d5107002710815f8b57d323e7c84997619ed04b3074d122fa2d2238000a7eaac";
-
-        function randomBase36(len = 6) {
-            const chars = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-            const bytes = new Uint8Array(len);
-            crypto.getRandomValues(bytes);
-            let out = '';
-            for (let i = 0; i < len; i++) out += chars[bytes[i] % chars.length];
-            return out;
-        }
-
-        function getCloudKey() {
-            let key = localStorage.getItem('greCloudKey');
-            if (!key) {
-                key = 'gre-' + randomBase36(6) + '-' + randomBase36(5) + '-' + randomBase36(6);
-                localStorage.setItem('greCloudKey', key);
-                const el = document.getElementById('setting-cloud-key');
-                if (el) el.textContent = key;
-            }
-            return key;
-        }
-
-        async function sha256(message) {
-            if (!message || message === 'public') return 'public';
-            const msgBuffer = new TextEncoder().encode(message);
-            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-            const hashArray = Array.from(new Uint8Array(hashBuffer));
-            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-        }
-
-        async function pushToCloud() {
-            if (localStorage.getItem('greCloudSyncEnabled') !== 'true') return;
-            if (!hasUnsavedChanges) return;
-            if (!SUPABASE_URL || SUPABASE_URL === "YOUR_SUPABASE_URL_HERE" || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === "YOUR_SUPABASE_ANON_KEY_HERE") return;
-            const cloudKey = getCloudKey();
-            const data = {
-                progressDB: safeLocalStorageGetJSON('greProgressDB', {}),
-                missedWordsDB: safeLocalStorageGetJSON('greMissedWords', {}),
-                learnedWords: safeLocalStorageGetJSON('learned-words', []),
-                wordStatuses: safeLocalStorageGetJSON('greWordStatuses', {}),
-                masteryDB: safeLocalStorageGetJSON('greMasteryDB', {}),
-                gamification: {
-                    streak: localStorage.getItem('greStreak') || '0',
-                    wordsToday: localStorage.getItem('greWordsLearnedToday') || '0',
-                    lastDate: localStorage.getItem('greLastStudyDate') || ''
-                },
-                settings: {
-                    wordCase: localStorage.getItem('greWordCase'),
-                    autoShow: localStorage.getItem('greAutoShowSentences'),
-                    autoPronounce: localStorage.getItem('greAutoPronounce'),
-                    theme: localStorage.getItem('greTheme'),
-                    syncMasteredToLearned: localStorage.getItem('greSyncMasteredToLearned')
-                },
-                lastUpdated: Date.now()
-            };
-
-            try {
-                const cloudKeyHash = await sha256(cloudKey);
-                const fullKey = CLOUD_PREFIX + '/' + cloudKeyHash;
-                const res = await fetch(`${SUPABASE_URL}/rest/v1/user_progress?on_conflict=key_hash`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'apikey': SUPABASE_ANON_KEY,
-                        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-                        'Prefer': 'resolution=merge-duplicates'
-                    },
-                    body: JSON.stringify({
-                        key_hash: fullKey,
-                        data: data,
-                        last_updated: data.lastUpdated
-                    })
-                });
-                if (!res.ok) {
-                    throw new Error(`Supabase push failed with status ${res.status}`);
-                }
-                hasUnsavedChanges = false;
-            } catch (err) {
-                console.error("Failed to sync to cloud:", err);
-            }
-        }
-
-        // Auto-sync when app is closed, hidden or navigated away
-        document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === 'hidden') {
-                pushToCloud();
-            }
-        });
-
-        window.addEventListener("pagehide", () => {
-            pushToCloud();
-        });
-
-        async function pullFromCloud(cloudKey) {
-            if (!cloudKey || !SUPABASE_URL || SUPABASE_URL === "YOUR_SUPABASE_URL_HERE" || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === "YOUR_SUPABASE_ANON_KEY_HERE") return false;
-            try {
-                const cloudKeyHash = await sha256(cloudKey);
-                const fullKey = CLOUD_PREFIX + '/' + cloudKeyHash;
-                const res = await fetch(`${SUPABASE_URL}/rest/v1/user_progress?key_hash=eq.${fullKey}&select=data`, {
-                    method: 'GET',
-                    headers: {
-                        'apikey': SUPABASE_ANON_KEY,
-                        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
-                    }
-                });
-                if (!res.ok) throw new Error(`Supabase pull failed with status ${res.status}`);
-                const rows = await res.json();
-                if (rows && rows.length > 0) {
-                    const data = rows[0].data;
-                    if (data) {
-                        if (data.progressDB && Object.keys(data.progressDB).length > 0) {
-                            localStorage.setItem('greProgressDB', JSON.stringify(data.progressDB));
-                            progressDB = data.progressDB;
-                        } else {
-                            localStorage.removeItem('greProgressDB');
-                            progressDB = {};
-                        }
-                        if (data.missedWordsDB && Object.keys(data.missedWordsDB).length > 0) {
-                            migrateMissedWordsToIndexes(data.missedWordsDB);
-                            localStorage.setItem('greMissedWords', JSON.stringify(data.missedWordsDB));
-                            missedWordsDB = data.missedWordsDB;
-                        } else {
-                            localStorage.removeItem('greMissedWords');
-                            missedWordsDB = {};
-                        }
-                        if (data.learnedWords) {
-                            localStorage.setItem('learned-words', JSON.stringify(data.learnedWords));
-                        } else {
-                            localStorage.removeItem('learned-words');
-                        }
-                        if (data.wordStatuses) {
-                            localStorage.setItem('greWordStatuses', JSON.stringify(data.wordStatuses));
-                        } else {
-                            localStorage.removeItem('greWordStatuses');
-                        }
-                        if (data.masteryDB && Object.keys(data.masteryDB).length > 0) {
-                            localStorage.setItem('greMasteryDB', JSON.stringify(data.masteryDB));
-                        } else {
-                            localStorage.removeItem('greMasteryDB');
-                        }
-                        if (data.gamification) {
-                            if (data.gamification.streak) localStorage.setItem('greStreak', data.gamification.streak);
-                            if (data.gamification.wordsToday) localStorage.setItem('greWordsLearnedToday', data.gamification.wordsToday);
-                            if (data.gamification.lastDate) localStorage.setItem('greLastStudyDate', data.gamification.lastDate);
-                            if (typeof initGamification === 'function') initGamification();
-                        }
-                        if (data.settings) {
-                            if (data.settings.wordCase) localStorage.setItem('greWordCase', data.settings.wordCase);
-                            if (data.settings.autoShow !== undefined) localStorage.setItem('greAutoShowSentences', data.settings.autoShow);
-                            if (data.settings.autoPronounce !== undefined) localStorage.setItem('greAutoPronounce', data.settings.autoPronounce);
-                            if (data.settings.syncMasteredToLearned !== undefined) localStorage.setItem('greSyncMasteredToLearned', data.settings.syncMasteredToLearned);
-                        }
-                        hasUnsavedChanges = false;
-                        return true;
-                    }
-                }
-            } catch (err) {
-                console.error("Failed to pull from cloud:", err);
-            }
-            return false;
-        }
-
-        async function handleUrlSync() {
-            const params = new URLSearchParams(window.location.search);
-            const syncKey = params.get('key') || params.get('sync');
-            if (!syncKey) return;
-
-            // Strip the sync param immediately so refreshing, bookmarking, or
-            // re-sharing this tab's current URL doesn't repeat this flow.
-            window.history.replaceState({}, document.title, window.location.pathname);
-
-            if (!SUPABASE_URL || SUPABASE_URL === "YOUR_SUPABASE_URL_HERE" || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === "YOUR_SUPABASE_ANON_KEY_HERE") {
-                alert("Cloud sync isn't configured for this app, so this link can't be used.");
-                return;
-            }
-
-            const currentKey = localStorage.getItem('greCloudKey');
-            const isDifferentAccount = currentKey && currentKey !== syncKey;
-
-            // Only show the warning when this link would move this device onto a
-            // DIFFERENT sync account than it's already using, since that's the
-            // scenario that entangles two people's progress going forward.
-            if (isDifferentAccount) {
-                const proceed = confirm(
-                    "This link will connect this device to a different Cloud Sync account than the one it's currently using.\n\n" +
-                    "Your existing local progress will be merged (not deleted) with the linked account's data, and from now on this device will keep syncing to that account instead.\n\n" +
-                    "Only continue if you trust this link. Continue?"
-                );
-                if (!proceed) return;
-            }
-
-            let success = false;
-            try {
-                // Merge instead of blindly overwriting, so local progress is
-                // never silently destroyed by an untrusted or stale link.
-                success = await pullAndMergeCloud(syncKey);
-            } catch (err) {
-                console.error("Sync link failed:", err);
-                success = false;
-            }
-
-            if (success) {
-                localStorage.setItem('greCloudKey', syncKey);
-                localStorage.setItem('greCloudSyncEnabled', 'true');
-                hasUnsavedChanges = true;
-                await pushToCloud();
-                alert("Successfully synced progress from the linked device!");
-                window.location.reload();
-            } else {
-                alert("Failed to sync using this link. Your local progress hasn't been changed, and cloud sync hasn't been enabled.");
-            }
-        }
-
-        async function silentInitialPull() {
-            if (localStorage.getItem('greCloudSyncEnabled') !== 'true') return;
-            const cloudKey = getCloudKey();
-            if (!cloudKey || !SUPABASE_URL || SUPABASE_URL === "YOUR_SUPABASE_URL_HERE" || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === "YOUR_SUPABASE_ANON_KEY_HERE") return;
-            const success = await pullFromCloud(cloudKey);
-            if (success) {
-                if (typeof updateMissedUI === 'function') updateMissedUI();
-                if (typeof updateSetOptions === 'function') updateSetOptions();
-                initSettings();
-            }
-        }
-
-        // Initialize sync on load
-        handleUrlSync();
-        silentInitialPull();
 
         // =========================================================
         // 3. SETTINGS & RESET
@@ -1310,398 +369,12 @@
         }
 
         function initSettings() {
-            const wordCaseSetting = localStorage.getItem('greWordCase') || 'lowercase';
-            document.getElementById('setting-word-case').value = wordCaseSetting;
-            
-            const autoShowSetting = localStorage.getItem('greAutoShowSentences') === 'true';
-            document.getElementById('setting-auto-show-sentences').checked = autoShowSetting;
-            
-            const autoPronounceSetting = localStorage.getItem('greAutoPronounce') === 'true';
-            document.getElementById('setting-auto-pronounce').checked = autoPronounceSetting;
-            
-            const cloudSyncEnabled = localStorage.getItem('greCloudSyncEnabled') === 'true';
-            const enableCloudToggle = document.getElementById('setting-enable-cloud');
-            if (enableCloudToggle) enableCloudToggle.checked = cloudSyncEnabled;
-            
-            const cloudKeyContainer = document.getElementById('cloud-key-container');
-            if (cloudKeyContainer) {
-                if (cloudSyncEnabled) {
-                    cloudKeyContainer.classList.remove('hidden');
-                } else {
-                    cloudKeyContainer.classList.add('hidden');
-                }
-            }
-            
-            const cloudKeySetting = localStorage.getItem('greCloudKey') || '';
-            const cloudKeyEl = document.getElementById('setting-cloud-key');
-            if (cloudKeyEl) cloudKeyEl.textContent = cloudKeySetting || '\u00a0';
-            
-            let themeSetting = localStorage.getItem('greTheme') || 'default';
-            if (themeSetting === 'turquoise') {
-                themeSetting = 'default';
-                localStorage.setItem('greTheme', 'default');
-            }
-            changeTheme(themeSetting, true);
-        }
-
-        function changeTheme(themeName, init = false) {
-            if (!init) {
-                localStorage.setItem('greTheme', themeName);
-                hasUnsavedChanges = true;
-            }
-            if (themeName === 'default') {
-                document.documentElement.removeAttribute('data-theme');
-            } else {
-                document.documentElement.setAttribute('data-theme', themeName);
-            }
-            updateThemeToggle(themeName);
-        }
-
-        function updateThemeToggle(themeName) {
-            const slider = document.getElementById('theme-slider');
-            const btnDefault = document.getElementById('theme-btn-default');
-            const btnIndigo = document.getElementById('theme-btn-indigo');
-            if (!slider) return;
-            const isIndigo = themeName === 'indigo';
-            if (isIndigo) {
-                slider.style.left = 'calc(100% - 36px)';
-                btnDefault.classList.remove('active');
-                btnIndigo.classList.add('active');
-            } else {
-                slider.style.left = '4px';
-                btnIndigo.classList.remove('active');
-                btnDefault.classList.add('active');
-            }
-        }
-	
-	async function getCloudPrefix() {
-            const raw = '26d5e52abc5366c9ff9a1edf0dbdc6be1c2677331debfa113b1949b944a22b25';
-            const upper = raw.toUpperCase();
-            return await sha256(upper);
-	}
-		
-        async function pullAndMergeCloud(cloudKey) {
-            if (!cloudKey || !SUPABASE_URL || SUPABASE_URL === "YOUR_SUPABASE_URL_HERE" || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === "YOUR_SUPABASE_ANON_KEY_HERE") return false;
-            try {
-                const cloudKeyHash = await sha256(cloudKey);
-                const fullKey = CLOUD_PREFIX + '/' + cloudKeyHash;
-                const res = await fetch(`${SUPABASE_URL}/rest/v1/user_progress?key_hash=eq.${fullKey}&select=data`, {
-                    method: 'GET',
-                    headers: {
-                        'apikey': SUPABASE_ANON_KEY,
-                        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
-                    }
-                });
-                if (!res.ok) throw new Error(`Cloud request failed with status ${res.status}`);
-                const rows = await res.json();
-                if (rows && rows.length > 0) {
-                    const data = rows[0].data;
-                    if (data) {
-                    // 1. Merge progressDB: take the max progress for each set
-                    let mergedProgress = safeLocalStorageGetJSON('greProgressDB', {});
-                    if (data.progressDB) {
-                        for (const key in data.progressDB) {
-                            const cloudVal = data.progressDB[key];
-                            const localVal = mergedProgress[key];
-
-                            if (key.startsWith('RM_')) {
-                                // Random-mode "mastered" flags are booleans, not counters.
-                                // Merge as logical OR so a mastery flag is never lost.
-                                mergedProgress[key] = Boolean(cloudVal) || Boolean(localVal);
-                            } else if (key.endsWith('_matched')) {
-                                // Drag Match resume state is an array of matched indices.
-                                // Merge as a set union instead of running it through parseInt.
-                                const cloudArr = Array.isArray(cloudVal) ? cloudVal : [];
-                                const localArr = Array.isArray(localVal) ? localVal : [];
-                                mergedProgress[key] = Array.from(new Set([...cloudArr, ...localArr]));
-                            } else if (cloudVal === 'COMPLETED' || localVal === 'COMPLETED') {
-                                mergedProgress[key] = 'COMPLETED';
-                            } else {
-                                const cloudNum = parseInt(cloudVal) || 0;
-                                const localNum = parseInt(localVal) || 0;
-                                mergedProgress[key] = Math.max(cloudNum, localNum);
-                            }
-                        }
-                    }
-                    localStorage.setItem('greProgressDB', JSON.stringify(mergedProgress));
-                    progressDB = mergedProgress;
-
-                    // 2. Merge missedWordsDB: union of both lists
-                    let mergedMissed = safeLocalStorageGetJSON('greMissedWords', {});
-                    if (data.missedWordsDB) {
-                        migrateMissedWordsToIndexes(data.missedWordsDB);
-                        mergedMissed = { ...data.missedWordsDB, ...mergedMissed };
-                    }
-                    localStorage.setItem('greMissedWords', JSON.stringify(mergedMissed));
-                    missedWordsDB = mergedMissed;
-
-                    // Merge learned-words: union of both lists
-                    let mergedLearned = new Set(safeLocalStorageGetJSON('learned-words', []));
-                    if (data.learnedWords) {
-                        data.learnedWords.forEach(w => mergedLearned.add(w));
-                    }
-                    localStorage.setItem('learned-words', JSON.stringify(Array.from(mergedLearned)));
-
-                    // Merge wordStatuses: merge by comparing timestamps
-                    let mergedWordStatuses = safeLocalStorageGetJSON('greWordStatuses', {});
-                    if (data.wordStatuses) {
-                        for (const w in data.wordStatuses) {
-                            const cloudEntry = data.wordStatuses[w];
-                            const localEntry = mergedWordStatuses[w];
-                            if (!localEntry || (cloudEntry.timestamp && (!localEntry.timestamp || cloudEntry.timestamp > localEntry.timestamp))) {
-                                mergedWordStatuses[w] = cloudEntry;
-                            }
-                        }
-                    }
-                    localStorage.setItem('greWordStatuses', JSON.stringify(mergedWordStatuses));
-
-                    // Merge Mastery-mode records: per word, keep whichever device answered it last
-                    let mergedMastery = safeLocalStorageGetJSON('greMasteryDB', {});
-                    if (data.masteryDB) {
-                        for (const k in data.masteryDB) {
-                            const c = data.masteryDB[k];
-                            const l = mergedMastery[k];
-                            if (!l || ((c && c.last) || 0) > (l.last || 0)) mergedMastery[k] = c;
-                        }
-                    }
-                    localStorage.setItem('greMasteryDB', JSON.stringify(mergedMastery));
-
-                    if (data.gamification) {
-                        const cDate = data.gamification.lastDate;
-                        const lDate = localStorage.getItem('greLastStudyDate');
-                        if (cDate && (!lDate || new Date(cDate) > new Date(lDate) || (cDate === lDate && parseInt(data.gamification.wordsToday) > parseInt(localStorage.getItem('greWordsLearnedToday') || '0')))) {
-                            localStorage.setItem('greStreak', data.gamification.streak);
-                            localStorage.setItem('greWordsLearnedToday', data.gamification.wordsToday);
-                            localStorage.setItem('greLastStudyDate', cDate);
-                            if (typeof initGamification === 'function') initGamification();
-                        }
-                    }
-
-                    // 3. Merge settings: use cloud settings if available
-                    if (data.settings) {
-                        if (data.settings.wordCase) localStorage.setItem('greWordCase', data.settings.wordCase);
-                        if (data.settings.autoShow !== undefined) localStorage.setItem('greAutoShowSentences', data.settings.autoShow);
-                        if (data.settings.autoPronounce !== undefined) localStorage.setItem('greAutoPronounce', data.settings.autoPronounce);
-                        if (data.settings.theme) localStorage.setItem('greTheme', data.settings.theme);
-                        if (data.settings.syncMasteredToLearned !== undefined) localStorage.setItem('greSyncMasteredToLearned', data.settings.syncMasteredToLearned);
-                    }
-                }
-            }
-
-            // Update UI to match the newly merged state
-            if (typeof updateMissedUI === 'function') updateMissedUI();
-            if (typeof updateSetOptions === 'function') updateSetOptions();
-            initSettings();
-            return true;
-            } catch (err) {
-                console.error("Failed to pull and merge from cloud:", err);
-                return false;
-            }
-        }
-
-        async function copyCloudKey() {
-            const el = document.getElementById('setting-cloud-key');
-            const key = (el.textContent || '').trim();
-            if (!key) return;
-            try {
-                await navigator.clipboard.writeText(key);
-                const btn = el.parentElement.querySelector('button');
-                const origHTML = btn.innerHTML;
-                btn.innerHTML = '<svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>';
-                setTimeout(() => { btn.innerHTML = origHTML; }, 1200);
-            } catch(e) {}
-        }
-
-        async function toggleCloudSync(checked) {
-            const container = document.getElementById('cloud-key-container');
-            if (checked) {
-                // Fetch current active key or generate a temporary layout choice without writing to storage yet
-                let cloudKey = localStorage.getItem('greCloudKey');
-                if (!cloudKey) {
-                    cloudKey = 'gre-' + randomBase36(6) + '-' + randomBase36(5) + '-' + randomBase36(6);
-                }
-                
-                const keyInput = document.getElementById('cloud-confirm-key-input');
-                if (keyInput) keyInput.value = cloudKey;
-
-                // Display popup safely
-                const modal = document.getElementById('cloud-confirm-modal');
-                if (modal) {
-                    modal.classList.remove('hidden');
-                    modal.classList.add('flex');
-                    document.querySelector('main').style.pointerEvents = 'none';
-                }
-                
-                const errorDiv = document.getElementById('cloud-confirm-error');
-                if (errorDiv) errorDiv.classList.add('hidden');
-                
-                // Retain unverified switch state until approved
-                document.getElementById('setting-enable-cloud').checked = false;
-            } else {
-                localStorage.setItem('greCloudSyncEnabled', 'false');
-                if (container) container.classList.add('hidden');
-            }
-        }
-
-        function rollNewConfirmKey() {
-            const keyInput = document.getElementById('cloud-confirm-key-input');
-            if (keyInput) {
-                keyInput.value = 'gre-' + randomBase36(6) + '-' + randomBase36(5) + '-' + randomBase36(6);
-            }
-        }
-
-        function cancelCloudSyncConfirm() {
-            const modal = document.getElementById('cloud-confirm-modal');
-            if (modal) {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-                document.querySelector('main').style.pointerEvents = '';
-            }
-            // Ensure the toggle is unchecked
-            document.getElementById('setting-enable-cloud').checked = false;
-        }
-
-        async function acceptCloudSyncConfirm() {
-            const cancelBtn = document.getElementById('cloud-confirm-cancel-btn');
-            const acceptBtn = document.getElementById('cloud-confirm-accept-btn');
-            const acceptText = document.getElementById('cloud-confirm-accept-text');
-            const spinner = document.getElementById('cloud-confirm-spinner');
-            const errorDiv = document.getElementById('cloud-confirm-error');
-            
-            // Get the key entered by the user
-            const keyInput = document.getElementById('cloud-confirm-key-input');
-            const cloudKey = keyInput ? keyInput.value.trim() : '';
-            
-            if (!cloudKey) {
-                errorDiv.textContent = "Please enter a valid Cloud Sync Key.";
-                errorDiv.classList.remove('hidden');
-                return;
-            }
-
-            // Enforce desired key format validation (gre-xxxxxx-xxxxx-xxxxxx)
-            const keyFormatRegex = /^gre-[a-zA-Z0-9]{6}-[a-zA-Z0-9]{5}-[a-zA-Z0-9]{6}$/;
-            if (!keyFormatRegex.test(cloudKey)) {
-                errorDiv.textContent = "Invalid key format! Try rolling a new one with the dice or check your existing key if you're syncing devices.";
-                errorDiv.classList.remove('hidden');
-                return;
-            }
-            
-            // Set loading state
-            cancelBtn.disabled = true;
-            acceptBtn.disabled = true;
-            cancelBtn.classList.add('opacity-50', 'pointer-events-none');
-            acceptBtn.classList.add('opacity-75', 'pointer-events-none');
-            acceptText.textContent = "Syncing...";
-            spinner.classList.remove('hidden');
-            errorDiv.classList.add('hidden');
-            
-            try {
-                // Save this key locally first so pullAndMergeCloud and pushToCloud use the user's updated key!
-                localStorage.setItem('greCloudKey', cloudKey);
-                
-                // Also update the key input in the main settings UI
-                const mainKeyInput = document.getElementById('setting-cloud-key');
-                if (mainKeyInput) mainKeyInput.textContent = cloudKey;
-
-                const success = await pullAndMergeCloud(cloudKey);
-                
-                if (success) {
-                    // Update state
-                    localStorage.setItem('greCloudSyncEnabled', 'true');
-                    document.getElementById('setting-enable-cloud').checked = true;
-                    
-                    const container = document.getElementById('cloud-key-container');
-                    if (container) container.classList.remove('hidden');
-                    
-                    hasUnsavedChanges = true;
-                    await pushToCloud();
-                    
-                    // Hide the confirmation modal
-                    const modal = document.getElementById('cloud-confirm-modal');
-                    if (modal) {
-                        modal.classList.add('hidden');
-                        modal.classList.remove('flex');
-                        document.querySelector('main').style.pointerEvents = '';
-                    }
-                    
-                    showToast("Cloud Sync enabled! Progress merged.", "success");
-                } else {
-                    throw new Error("Could not sync with the cloud database.");
-                }
-            } catch (err) {
-                console.error("Failed to enable cloud sync:", err);
-                errorDiv.classList.remove('hidden');
-                errorDiv.textContent = "Could not sync. Please check your internet connection or try again later.";
-                
-                // Clean up unverified storage items on structural failure
-                localStorage.removeItem('greCloudKey');
-                if (mainKeyInput) mainKeyInput.value = '';
-            } finally {
-                // Reset loading state
-                cancelBtn.disabled = false;
-                acceptBtn.disabled = false;
-                cancelBtn.classList.remove('opacity-50', 'pointer-events-none');
-                acceptBtn.classList.remove('opacity-75', 'pointer-events-none');
-                acceptText.textContent = "Enable";
-                spinner.classList.add('hidden');
-            }
-        }
-
-        async function changeCloudKey(val) {
-            localStorage.setItem('greCloudKey', val);
-            if (localStorage.getItem('greCloudSyncEnabled') === 'true') {
-                const success = await pullAndMergeCloud(val);
-                if (success) {
-                    hasUnsavedChanges = true;
-                    await pushToCloud();
-                }
-            }
+            const autoPronounce = document.getElementById('setting-auto-pronounce');
+            if (autoPronounce) autoPronounce.checked = localStorage.getItem('greAutoPronounce') === 'true';
         }
 
         function toggleAutoPronounce(checked) {
             localStorage.setItem('greAutoPronounce', checked);
-            hasUnsavedChanges = true;
-        }
-
-        function toggleAutoShowSentences(checked) {
-            localStorage.setItem('greAutoShowSentences', checked);
-            hasUnsavedChanges = true;
-            if (!document.getElementById('study-screen').classList.contains('hidden') && !isSessionComplete) {
-                if (mode === 'mcq') {
-                    isCardCollapsed = !checked;
-                    const container = document.getElementById('card-container');
-                    const btns = [document.getElementById('example-btn-front'), document.getElementById('example-btn-back')];
-                    if (isCardCollapsed) {
-                        container.classList.add('card-collapsed');
-                        btns.forEach(btn => {
-                            if (btn) btn.title = "Expand Card";
-                        });
-                    } else {
-                        container.classList.remove('card-collapsed');
-                        btns.forEach(btn => {
-                            if (btn) btn.title = "Collapse Card";
-                        });
-                    }
-                } else if (mode === 'flashcard') {
-                    const frontExample = document.getElementById('card-front-example');
-                    const currentWordObj = appData[currentIndex];
-                    if (currentWordObj && currentWordObj.example) {
-                        if (checked) {
-                            frontExample.classList.remove('hidden');
-                        } else {
-                            frontExample.classList.add('hidden');
-                        }
-                    }
-                }
-            }
-        }
-
-        function changeWordCase(val) {
-            localStorage.setItem('greWordCase', val);
-            hasUnsavedChanges = true;
-            if (!document.getElementById('study-screen').classList.contains('hidden') && !isSessionComplete) {
-                applyWordCase();
-            }
         }
 
         function applyWordCase() {
@@ -1716,8 +389,8 @@
             backWord.classList.add(wordCase);
         }
 
-        async function resetProgress() {
-                if (!confirm('Reset all progress? This will erase your study data locally and in the cloud.')) return;
+        function resetProgress() {
+                if (!confirm('Reset all progress? This erases your study data on this device.')) return;
                 localStorage.removeItem('greMasteryDB');
                 if (typeof masteryAfterReset === 'function') masteryAfterReset();
                 localStorage.removeItem('greLastSeenWords');
@@ -1732,77 +405,7 @@
                 missedWordsDB = {};
                 progressDB = {};
                 if (typeof initGamification === 'function') initGamification();
-                
-                // Force sync progress reset to cloud even if cloud sync is disabled
-                if (SUPABASE_URL && SUPABASE_URL !== "YOUR_SUPABASE_URL_HERE" && SUPABASE_ANON_KEY && SUPABASE_ANON_KEY !== "YOUR_SUPABASE_ANON_KEY_HERE") {
-                    const cloudKey = localStorage.getItem('greCloudKey') || 'public';
-                    const data = {
-                        progressDB: {},
-                        missedWordsDB: {},
-                        learnedWords: [],
-                        wordStatuses: {},
-                        masteryDB: {},
-                        settings: {
-                            wordCase: localStorage.getItem('greWordCase'),
-                            autoShow: localStorage.getItem('greAutoShowSentences'),
-                            autoPronounce: localStorage.getItem('greAutoPronounce'),
-                            syncMasteredToLearned: 'false',
-                            cloudKey: cloudKey
-                        },
-                        lastUpdated: Date.now()
-                    };
-                    try {
-                        const cloudKeyHash = await sha256(cloudKey);
-                        const fullKey = CLOUD_PREFIX + '/' + cloudKeyHash;
-                        await fetch(`${SUPABASE_URL}/rest/v1/user_progress?on_conflict=key_hash`, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'apikey': SUPABASE_ANON_KEY,
-                                'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-                                'Prefer': 'resolution=merge-duplicates'
-                            },
-                            body: JSON.stringify({
-                                key_hash: fullKey,
-                                data: data,
-                                last_updated: data.lastUpdated
-                            })
-                        });
-                        hasUnsavedChanges = false;
-                    } catch (err) {
-                        console.error("Failed to clear remote database on reset:", err);
-                    }
-                }
-                
-                toggleSettings();
-                // Force end any active session and return to main page
-                if (!document.getElementById('study-screen').classList.contains('hidden')) {
-                    if (sessionEndTimeout) { clearTimeout(sessionEndTimeout); sessionEndTimeout = null; }
-                    isSessionComplete = true;
-                    endSession();
-                }
-                updateMissedUI();
-                updateSetOptions();
-                updateDashboard();
-        }
 
-        function resetProgressLocal() {
-                if (!confirm('Reset all progress locally? Cloud data will remain unchanged.')) return;
-                localStorage.removeItem('greMasteryDB');
-                if (typeof masteryAfterReset === 'function') masteryAfterReset();
-                localStorage.removeItem('greLastSeenWords');
-                localStorage.removeItem('greMissedWords');
-                localStorage.removeItem('greProgressDB');
-                localStorage.removeItem('greStreak');
-                localStorage.removeItem('greLastStudyDate');
-                localStorage.removeItem('greWordsLearnedToday');
-                localStorage.removeItem('learned-words');
-                localStorage.removeItem('greWordStatuses');
-                localStorage.removeItem('greSyncMasteredToLearned');
-                missedWordsDB = {};
-                progressDB = {};
-                if (typeof initGamification === 'function') initGamification();
-                
                 toggleSettings();
                 // Force end any active session and return to main page
                 if (!document.getElementById('study-screen').classList.contains('hidden')) {
@@ -1812,7 +415,6 @@
                 }
                 updateMissedUI();
                 updateSetOptions();
-                updateDashboard();
         }
 
         function initGamification() {
@@ -1885,7 +487,6 @@
             localStorage.setItem('grePracticedTodayKeys', JSON.stringify(Array.from(practicedTodaySet)));
             localStorage.setItem('greWordsLearnedToday', wordsToday);
             updateGamificationUI(streak, wordsToday);
-            hasUnsavedChanges = true;
         }
 
         function updateGamificationUI(streak, wordsToday) {
@@ -1906,171 +507,6 @@
             incrementGamification(wordObj);
         }
 
-        function updateDashboard() {
-            let allWordsSet = new Set();
-            let masteredSet = new Set();
-            let inReviewSet = new Set();
-            let notSeenSet = new Set();
-            
-            Object.keys(vocabularyDB).forEach(cat => {
-                Object.keys(vocabularyDB[cat]).forEach(set => {
-                    const setWordsArray = vocabularyDB[cat][set];
-                    const setWordsCount = setWordsArray.length;
-                    
-                    const progressKey = `${cat}|${set}`;
-                    const progressVal = progressDB[progressKey];
-                    let seenCount = 0;
-                    if (progressVal === 'COMPLETED') {
-                        seenCount = setWordsCount;
-                    } else if (progressVal > 0) {
-                        seenCount = parseInt(progressVal);
-                    }
-                    
-                    for(let i=0; i<setWordsCount; i++) {
-                        const wordObj = setWordsArray[i];
-                        const w = wordObj.word;
-                        const wordKey = w + '\u0000' + wordObj.type;
-                        
-                        allWordsSet.add(wordKey);
-                        
-                        if (w in missedWordsDB) {
-                            inReviewSet.add(wordKey);
-                            masteredSet.delete(wordKey);
-                            notSeenSet.delete(wordKey);
-                        } else {
-                            // Check both sequential progress AND the _matched list for non-sequential completions
-                            const matchedList = progressDB[progressKey + '_matched'];
-                            const isInMatchedList = Array.isArray(matchedList) && matchedList.includes(i);
-                            if (i < seenCount || isInMatchedList || progressDB['RM_' + w]) {
-                                if (!inReviewSet.has(wordKey)) {
-                                    masteredSet.add(wordKey);
-                                    notSeenSet.delete(wordKey);
-                                }
-                            } else {
-                                if (!masteredSet.has(wordKey) && !inReviewSet.has(wordKey)) {
-                                    notSeenSet.add(wordKey);
-                                }
-                            }
-                        }
-                    }
-                });
-            });
-
-            const dashTotal = document.getElementById('dash-total');
-            if (dashTotal) {
-                dashTotal.innerText = allWordsSet.size;
-                document.getElementById('dash-mastered').innerText = masteredSet.size;
-                document.getElementById('dash-review').innerText = inReviewSet.size;
-                document.getElementById('dash-notseen').innerText = notSeenSet.size;
-
-                const lastSeenContainer = document.getElementById('dash-last-seen');
-                const lastSeenWords = safeLocalStorageGetJSON('greLastSeenWords', []).slice(0, 10);
-                
-                if (lastSeenWords.length === 0) {
-                    lastSeenContainer.innerHTML = '<span class="text-xs text-slate-400 italic">No words seen yet.</span>';
-                } else {
-                    lastSeenContainer.innerHTML = lastSeenWords.map(entry => {
-                        const w = getWordByIndex(entry.idx);
-                        const def = (w && w.def) ? w.def.replace(/"/g, '&quot;') : 'No definition available';
-                        const wordStr = (w && w.word) ? w.word : '???';
-                        let colorClasses = "bg-white dark:bg-neutral-900 border-slate-200 dark:border-neutral-700 text-slate-600 dark:text-slate-300";
-                        if (entry.isCorrect === true) {
-                            colorClasses = "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800/30 text-emerald-700 dark:text-emerald-400";
-                        } else if (entry.isCorrect === false) {
-                            colorClasses = "bg-rose-50 dark:bg-rose-900/20 border-rose-200 dark:border-rose-800/30 text-rose-700 dark:text-rose-400";
-                        }
-                        
-                        return `
-                            <div class="group relative inline-block" tabindex="0" onmouseenter="positionTooltip(this)">
-                                <span class="px-2 py-1 border rounded-md text-xs font-medium shadow-sm cursor-help block transition-colors ${colorClasses}">${wordStr}</span>
-                                <div class="dyn-tooltip pointer-events-none absolute bottom-[calc(100%+4px)] left-0 w-max max-w-[200px] sm:max-w-xs opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus:opacity-100 bg-slate-800 dark:bg-neutral-800 text-slate-100 text-xs rounded-lg py-2 px-3 z-50 shadow-xl border border-slate-700 dark:border-neutral-700 text-center whitespace-normal">
-                                    ${def}
-                                    <div class="dyn-arrow absolute top-full left-4 -mt-px border-4 border-transparent border-t-slate-800 dark:border-t-slate-700"></div>
-                                </div>
-                            </div>
-                        `;
-                    }).join('');
-                }
-            }
-
-            const container = document.getElementById('set-progression-container');
-            if (container) {
-                let html = '';
-                Object.keys(vocabularyDB).forEach(cat => {
-                    if (cat === 'Random') return;
-                    const sets = Object.keys(vocabularyDB[cat]);
-                    const isNumbered = sets.every(s => /^Set \d+$/i.test(s));
-                    if (isNumbered) sets.sort((a, b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'}));
-
-                    let totalWords = 0, totalDone = 0, setsCompleted = 0;
-                    sets.forEach(set => {
-                        const words = vocabularyDB[cat][set];
-                        const count = words.length;
-                        totalWords += count;
-                        const progressKey = cat + '|' + set;
-                        const progressVal = progressDB[progressKey];
-                        let done = 0;
-                        if (progressVal === 'COMPLETED') {
-                            done = count;
-                            setsCompleted++;
-                        } else if (progressVal > 0) {
-                            done = parseInt(progressVal) || 0;
-                        }
-                        const matchedList = progressDB[progressKey + '_matched'];
-                        if (Array.isArray(matchedList)) {
-                            const matchedCount = matchedList.filter(idx => idx >= done).length;
-                            done = Math.min(done + matchedCount, count);
-                        }
-                        totalDone += done;
-                    });
-
-                    const pct = totalWords > 0 ? Math.round(totalDone / totalWords * 100) : 0;
-
-
-                    html += `<div class="dash-cat-card bg-slate-50 dark:bg-neutral-800/50 border border-slate-200 dark:border-neutral-700 rounded-xl px-3 py-2.5" onclick="window._selectDashCategory('${cat.replace(/'/g,"\\'")}')">
-                        <div class="flex items-center justify-between mb-1">
-                            <span class="text-[10px] sm:text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider truncate">${cat}</span>
-                            <span class="text-[9px] sm:text-[10px] font-bold text-primary-600 dark:text-primary-400 ml-1 shrink-0">${pct}%</span>
-                        </div>
-                        <div class="text-[9px] sm:text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                            <span class="text-primary-600 dark:text-primary-400 font-semibold">${setsCompleted}</span>/<span class="font-semibold">${sets.length}</span> sets completed
-                        </div>
-                    </div>`;
-                });
-                container.innerHTML = html;
-            }
-        }
-
-        function _selectDashCategory(cat) {
-            catSelect.value = cat;
-            localStorage.setItem('greLastCategory', cat);
-            updateSetOptions(true);
-            showSetup();
-        }
-
-        function positionTooltip(el) {
-            const tooltip = el.querySelector('.dyn-tooltip');
-            const arrow = el.querySelector('.dyn-arrow');
-            if (!tooltip || !arrow) return;
-            
-            const rect = el.getBoundingClientRect();
-            if (rect.right > window.innerWidth / 2) {
-                tooltip.classList.remove('left-0');
-                tooltip.classList.add('right-0');
-                arrow.classList.remove('left-1.5', 'left-4');
-                arrow.classList.add('right-4');
-            } else {
-                tooltip.classList.remove('right-0');
-                tooltip.classList.add('left-0');
-                arrow.classList.remove('right-4');
-                if (el.innerHTML.includes('M13 16h-1')) {
-                    arrow.classList.add('left-1.5');
-                } else {
-                    arrow.classList.add('left-4');
-                }
-            }
-        }
-
         // =========================================================
         // 4. MENU SETUP
         // =========================================================
@@ -2082,7 +518,6 @@
         let currentSetsList = [];
 
         function initSetupMenus() {
-            updateDashboard();
             const populatedCategories = Object.keys(vocabularyDB).filter(cat => Object.keys(vocabularyDB[cat]).length > 0);
             
             if (populatedCategories.length > 0) {
@@ -2096,7 +531,6 @@
 
                 launchBtn.disabled = false;
                 updateSetOptions();
-                toggleCategory(true);
             } else {
                 catSelect.innerHTML = `<option value="" disabled selected>No database.js found. Read setup guide.</option>`;
                 setSelect.innerHTML = '';
@@ -2120,18 +554,12 @@
             localStorage.setItem('greLastCategory', cat);
             
             if (cat === 'Random') {
-                setSelect.innerHTML = `<option value="Random">No effect on progress</option>`;
+                setSelect.innerHTML = `<option value="Random">Every word</option>`;
                 setSelect.disabled = true;
                 currentSetsList = [];
                 if (setPrevBtn) setPrevBtn.disabled = true;
                 if (setNextBtn) setNextBtn.disabled = true;
-                document.getElementById('category-summary-text').innerText = `Random Practice`;
-                const container = document.getElementById('set-progress-container');
-                if (container) {
-                    container.classList.add('opacity-0');
-                    setTimeout(() => container.classList.add('hidden'), 300);
-                }
-                document.getElementById('launch-btn').innerText = "Begin";
+                updateSetProgressUI();
                 return;
             } else {
                 setSelect.disabled = false;
@@ -2191,7 +619,6 @@
                 }
             }
             
-            document.getElementById('category-summary-text').innerText = `${cat} / ${setSelect.value}`;
             updateSetNavButtons();
             updateSetProgressUI();
         }
@@ -2218,114 +645,104 @@
 
             setSelect.value = currentSetsList[newIdx];
             localStorage.setItem('greLastSet', setSelect.value);
-            document.getElementById('category-summary-text').innerText = `${catSelect.value} / ${setSelect.value}`;
             updateSetNavButtons();
             updateSetProgressUI();
         }
 
+        // Home screen: a one-line note under the pickers, plus the Mastery stats.
         function updateSetProgressUI() {
             const cat = catSelect.value;
             const set = setSelect.value;
-            if(!cat || !set) return;
-
-            const container = document.getElementById('set-progress-container');
-            const total = vocabularyDB[cat][set].length;
-            const progressKey = `${cat}|${set}`;
-            const progressVal = progressDB[progressKey];
-
-            let pct = 0;
-            let current = 0;
-
-            if (progressVal === 'COMPLETED') {
-                pct = 100;
-                current = total;
-            } else {
-                const matchedArr = progressDB[progressKey + '_matched'];
-                if (Array.isArray(matchedArr)) {
-                    current = matchedArr.length;
-                } else if (progressVal !== undefined) {
-                    current = parseInt(progressVal) || 0;
-                }
-                
-                if (current > 0) {
-                    pct = Math.round((current / total) * 100);
-                    if (pct === 0 && current > 0) pct = 1;
-                    if (pct === 100 && current < total) pct = 99;
+            const note = document.getElementById('ah-set-note');
+            if (note) {
+                if (cat === 'Random') {
+                    note.textContent = 'Draws from every word in every category.';
+                } else if (cat && set && vocabularyDB[cat] && vocabularyDB[cat][set]) {
+                    const n = vocabularyDB[cat][set].length;
+                    note.textContent = n + ' words in this set.';
+                } else {
+                    note.textContent = '';
                 }
             }
-
-            container.classList.remove('hidden');
-            // Allow display:block to apply before changing opacity for transition
-            setTimeout(() => container.classList.remove('opacity-0'), 10);
-
-            // Brief flash so the user notices the numbers updated, even when
-            // switching between two sets that happen to show the same values
-            // (e.g. 0/30 -> 0/30).
-            container.classList.remove('progress-flash');
-            void container.offsetWidth; // force reflow to restart the animation
-            container.classList.add('progress-flash');
-
-            document.getElementById('set-progress-pct').innerText = `${pct}%`;
-            document.getElementById('set-progress-fill').style.width = `${pct}%`;
-            
-            const launchBtn = document.getElementById('launch-btn');
-            if (current > 0 && progressVal !== 'COMPLETED') {
-                launchBtn.innerText = "Continue";
-            } else {
-                launchBtn.innerText = "Begin";
-            }
-            
-            if (progressVal === 'COMPLETED') {
-                document.getElementById('set-progress-fill').classList.remove('bg-primary-500');
-                document.getElementById('set-progress-fill').classList.add('bg-emerald-500');
-                document.getElementById('set-progress-pct').classList.remove('text-primary-600', 'dark:text-primary-400', 'bg-primary-50', 'dark:bg-primary-900/40');
-                document.getElementById('set-progress-pct').classList.add('text-emerald-600', 'dark:text-emerald-400', 'bg-emerald-50', 'dark:bg-emerald-900/40');
-                document.getElementById('set-progress-status').innerText = `✓ Set complete`;
-            } else {
-                document.getElementById('set-progress-fill').classList.add('bg-primary-500');
-                document.getElementById('set-progress-fill').classList.remove('bg-emerald-500');
-                document.getElementById('set-progress-pct').classList.add('text-primary-600', 'dark:text-primary-400', 'bg-primary-50', 'dark:bg-primary-900/40');
-                document.getElementById('set-progress-pct').classList.remove('text-emerald-600', 'dark:text-emerald-400', 'bg-emerald-50', 'dark:bg-emerald-900/40');
-                document.getElementById('set-progress-status').innerText = `${current} / ${total} words completed`;
-            }
+            if (typeof updateMasteryInfo === 'function') updateMasteryInfo();
         }
 
         catSelect.addEventListener('change', () => {
             updateSetOptions(true);
-            const details = document.getElementById('category-details');
-            const chevron = document.getElementById('category-chevron');
-            const studyModeContainer = document.getElementById('study-mode-container');
-            const launchBtn = document.getElementById('launch-btn');
-            if (details.classList.contains('hidden')) {
-                details.classList.remove('hidden');
-                chevron.classList.add('rotate-180');
-                if (studyModeContainer) studyModeContainer.classList.add('compact-modes');
-                if (launchBtn) launchBtn.classList.add('compact-modes');
-                details.classList.remove('fade-in');
-                requestAnimationFrame(() => {
-                    details.classList.add('fade-in');
-                });
-            } else {
-                details.classList.remove('fade-in');
-                requestAnimationFrame(() => {
-                    details.classList.add('fade-in');
-                });
-            }
-            setSelect.classList.remove('ring-2', 'ring-primary-500');
-            requestAnimationFrame(() => {
-                setSelect.classList.add('ring-2', 'ring-primary-500');
-                setTimeout(() => setSelect.classList.remove('ring-2', 'ring-primary-500'), 1000);
-            });
         });
         setSelect.addEventListener('change', () => {
             localStorage.setItem('greLastSet', setSelect.value);
-            document.getElementById('category-summary-text').innerText = `${catSelect.value} / ${setSelect.value}`;
             updateSetNavButtons();
             updateSetProgressUI();
         });
         initSetupMenus(); 
         initSettings(); 
         initGamification();
+
+        // =========================================================
+        // 4.5 HOME HEADER + PRACTICE MODES SHEET (hidden classic modes)
+        // =========================================================
+        function renderHomeHeader() {
+            const d = document.getElementById('ah-date');
+            if (d) d.textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+            const s = document.getElementById('ah-streak');
+            if (s) {
+                const streak = parseInt(localStorage.getItem('greStreak') || '0', 10) || 0;
+                const today = new Date().toDateString();
+                const wordsToday = localStorage.getItem('greLastStudyDate') === today ? (parseInt(localStorage.getItem('greWordsLearnedToday') || '0', 10) || 0) : 0;
+                const bits = [];
+                if (streak > 0) bits.push(streak + '-day streak');
+                if (wordsToday > 0) bits.push(wordsToday + (wordsToday === 1 ? ' word today' : ' words today'));
+                s.textContent = bits.join(' · ');
+                s.classList.toggle('hidden', bits.length === 0);
+            }
+        }
+
+        let _sheetReturnFocus = null;
+        function openPracticeSheet() {
+            const root = document.getElementById('practice-sheet');
+            if (!root || !root.classList.contains('hidden')) return;
+            _sheetReturnFocus = document.activeElement;
+            root.classList.remove('hidden');
+            requestAnimationFrame(() => root.classList.add('open'));
+            document.body.classList.add('ah-sheet-open');
+            const panel = document.getElementById('practice-sheet-panel');
+            if (panel) setTimeout(() => panel.focus(), 30);
+            if (typeof haptic === 'function') haptic();
+        }
+
+        function closePracticeSheet() {
+            const root = document.getElementById('practice-sheet');
+            if (!root || root.classList.contains('hidden')) return;
+            root.classList.remove('open');
+            document.body.classList.remove('ah-sheet-open');
+            const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            setTimeout(() => root.classList.add('hidden'), reduce ? 0 : 280);
+            if (_sheetReturnFocus && _sheetReturnFocus.focus) { try { _sheetReturnFocus.focus(); } catch (e) {} }
+        }
+
+        document.addEventListener('keydown', e => {
+            const root = document.getElementById('practice-sheet');
+            if (e.key === 'Escape' && root && !root.classList.contains('hidden')) closePracticeSheet();
+        });
+
+        (function initHiddenGesture() {
+            const title = document.getElementById('ah-title');
+            if (!title) return;
+            let timer = null, sx = 0, sy = 0;
+            const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+            title.addEventListener('pointerdown', e => {
+                sx = e.clientX; sy = e.clientY;
+                cancel();
+                timer = setTimeout(() => { timer = null; openPracticeSheet(); }, 650);
+            });
+            title.addEventListener('pointermove', e => {
+                if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel();
+            });
+            ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => title.addEventListener(ev, cancel));
+            title.addEventListener('contextmenu', e => e.preventDefault());
+        })();
+        renderHomeHeader();
 
         // =========================================================
         // FLASHCARD GESTURE (SWIPE / TOSS) CONTROLLER
@@ -2517,50 +934,42 @@
 
         function updateMissedUI() {
             const arr = Object.values(missedWordsDB);
-            const btn = document.getElementById('review-btn');
-            document.getElementById('missed-count').innerText = arr.length;
-            if(arr.length > 0) {
-                btn.classList.remove('hidden');
-                btn.classList.add('flex');
-            } else {
-                btn.classList.add('hidden');
-                btn.classList.remove('flex');
-            }
+            const group = document.getElementById('ah-review-group');
+            const count = document.getElementById('missed-count');
+            if (count) count.innerText = arr.length;
+            if (group) group.classList.toggle('hidden', arr.length === 0);
         }
 
-        function toggleCategory(forceCollapse = false) {
-            const details = document.getElementById('category-details');
-            const chevron = document.getElementById('category-chevron');
-            const studyModeContainer = document.getElementById('study-mode-container');
-            const launchBtn = document.getElementById('launch-btn');
-            
-            if (forceCollapse || !details.classList.contains('hidden')) {
-                details.classList.add('hidden');
-                chevron.classList.remove('rotate-180');
-                if (studyModeContainer) studyModeContainer.classList.remove('compact-modes');
-                if (launchBtn) launchBtn.classList.remove('compact-modes');
-            } else {
-                details.classList.remove('hidden');
-                chevron.classList.add('rotate-180');
-                if (studyModeContainer) studyModeContainer.classList.add('compact-modes');
-                if (launchBtn) launchBtn.classList.add('compact-modes');
-            }
+        // The study-mode radios now live (hidden) behind the Practice Modes sheet.
+        function getPracticeMode() {
+            const r = document.querySelector('input[name="mode"]:checked');
+            return r ? r.value : 'mcq';
         }
 
         // =========================================================
         // 5. SESSION LAUNCH & LOGIC
         // =========================================================
+        // The home screen's main button: Mastery (its own session flow and store, mastery.js).
         function startStandardSession() {
+            if (!catSelect.value || !setSelect.value) return;
+            startMasterySession();
+        }
+
+        // Classic modes, launched from the Practice Modes sheet.
+        function launchPracticeMode(m) {
+            const radio = document.querySelector(`input[name="mode"][value="${m}"]`);
+            if (!radio) return;
+            radio.checked = true;
+            localStorage.setItem('greStudyMode', m);
+            closePracticeSheet();
+            startClassicSession();
+        }
+
+        function startClassicSession() {
             const cat = catSelect.value;
             const set = setSelect.value;
             if(!cat || !set) return;
 
-            // Mastery mode has its own session flow and progress store (mastery.js).
-            if (document.querySelector('input[name="mode"]:checked').value === 'mastery') {
-                startMasterySession();
-                return;
-            }
-            
             if (cat === 'Random') {
                 let allWords = [];
                 const seenWords = new Set();
@@ -2607,7 +1016,7 @@
             // Fill in the Blanks: build a shuffled presentation order so words
             // are shown in random sequence but appData indices stay stable for
             // progress tracking (sessionMatchedIndices).
-            const selectedStudyMode = document.querySelector('input[name="mode"]:checked').value;
+            const selectedStudyMode = getPracticeMode();
             if (selectedStudyMode === 'fillblanks') {
                 fillBlanksOrder = Array.from({length: appData.length}, (_, i) => i).sort(() => 0.5 - Math.random());
             } else {
@@ -2630,7 +1039,7 @@
 
             // Set fillBlanksOrder for the current mode and appData so a stale
             // array from a previous fill-blanks session doesn't cause early exit.
-            const selectedMode = document.querySelector('input[name="mode"]:checked').value;
+            const selectedMode = getPracticeMode();
             if (selectedMode === 'fillblanks') {
                 fillBlanksOrder = Array.from({length: appData.length}, (_, i) => i).sort(() => 0.5 - Math.random());
             } else {
@@ -2642,10 +1051,8 @@
 
         function launchCoreSession() {
             _navStack.push('study-screen');
-            mode = document.querySelector('input[name="mode"]:checked').value;
+            mode = getPracticeMode();
             localStorage.setItem('greStudyMode', mode);
-            // "Review Missed" is a standard-mode session; Mastery has its own screen.
-            if (mode === 'mastery') mode = 'mcq';
 
             // Cancel any pending auto-end timeout from a previous session
             if (sessionEndTimeout) { clearTimeout(sessionEndTimeout); sessionEndTimeout = null; }
@@ -2719,11 +1126,8 @@
             if (document.getElementById('study-screen').classList.contains('hidden')) return;
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
             if(isSessionComplete || confirm("Exit the current study session? Progress is saved locally.")) {
-                updateDashboard();
                 document.getElementById('matching-container').classList.add('hidden');
-                toggleCategory(true);
                 showSetup();
-                pushToCloud();
             }
         }
 
@@ -2826,7 +1230,6 @@
                 }
                 
                 localStorage.setItem('greProgressDB', JSON.stringify(progressDB));
-                hasUnsavedChanges = true;
             }
         }
 
@@ -3563,11 +1966,9 @@
             if (isReviewMode && !madeMistake) {
                 delete missedWordsDB[wordObj.word];
                 localStorage.setItem('greMissedWords', JSON.stringify(missedWordsDB));
-                hasUnsavedChanges = true;
             } else if (!isReviewMode && catSelect.value === 'Random' && !madeMistake) {
                 progressDB['RM_' + wordObj.word] = true;
                 localStorage.setItem('greProgressDB', JSON.stringify(progressDB));
-                hasUnsavedChanges = true;
             }
             
             if (matchedCount === currentMatchingWords.length) {
@@ -3606,7 +2007,6 @@
             if (!(wordObj.word in missedWordsDB)) {
                 missedWordsDB[wordObj.word] = getWordIndex(wordObj);
                 localStorage.setItem('greMissedWords', JSON.stringify(missedWordsDB));
-                hasUnsavedChanges = true;
             }
             recordWordGameStatus(wordObj.word, 'bookmarked');
             
@@ -3689,7 +2089,6 @@
             if (!isCorrect) {
                 missedWordsDB[currentWordObj.word] = getWordIndex(currentWordObj);
                 localStorage.setItem('greMissedWords', JSON.stringify(missedWordsDB));
-                hasUnsavedChanges = true;
                 recordWordGameStatus(currentWordObj.word, 'bookmarked');
                 if (isReviewMode) {
                     const tossed = appData.splice(currentIndex, 1)[0];
@@ -3699,7 +2098,6 @@
             } else if (isReviewMode && isCorrect) {
                 delete missedWordsDB[currentWordObj.word];
                 localStorage.setItem('greMissedWords', JSON.stringify(missedWordsDB));
-                hasUnsavedChanges = true;
                 reviewCorrectCount++;
                 recordWordGameStatus(currentWordObj.word, 'mastered');
             }
@@ -3712,7 +2110,6 @@
                     if (catSelect.value === 'Random') {
                         progressDB['RM_' + currentWordObj.word] = true;
                         localStorage.setItem('greProgressDB', JSON.stringify(progressDB));
-                        hasUnsavedChanges = true;
                     }
                 }
             }
@@ -3768,7 +2165,6 @@
             if (!knewIt) {
                 missedWordsDB[currentWordObj.word] = getWordIndex(currentWordObj);
                 localStorage.setItem('greMissedWords', JSON.stringify(missedWordsDB));
-                hasUnsavedChanges = true;
                 recordWordGameStatus(currentWordObj.word, 'bookmarked');
                 if (isReviewMode) {
                     appData.splice(currentIndex, 1);
@@ -3779,13 +2175,11 @@
             } else if (isReviewMode && knewIt) {
                 delete missedWordsDB[currentWordObj.word];
                 localStorage.setItem('greMissedWords', JSON.stringify(missedWordsDB));
-                hasUnsavedChanges = true;
                 reviewCorrectCount++;
                 recordWordGameStatus(currentWordObj.word, 'mastered');
             } else if (!isReviewMode && catSelect.value === 'Random' && knewIt) {
                 progressDB['RM_' + currentWordObj.word] = true;
                 localStorage.setItem('greProgressDB', JSON.stringify(progressDB));
-                hasUnsavedChanges = true;
                 recordWordGameStatus(currentWordObj.word, 'mastered');
             } else {
                 recordWordGameStatus(currentWordObj.word, 'mastered');
@@ -3989,7 +2383,6 @@
             if (!isCorrect) {
                 missedWordsDB[correctWordObj.word] = getWordIndex(correctWordObj);
                 localStorage.setItem('greMissedWords', JSON.stringify(missedWordsDB));
-                hasUnsavedChanges = true;
                 recordWordGameStatus(correctWordObj.word, 'bookmarked');
                 if (isReviewMode) {
                     const tossed = appData.splice(currentIndex, 1)[0];
@@ -3999,7 +2392,6 @@
             } else if (isReviewMode && isCorrect) {
                 delete missedWordsDB[correctWordObj.word];
                 localStorage.setItem('greMissedWords', JSON.stringify(missedWordsDB));
-                hasUnsavedChanges = true;
                 reviewCorrectCount++;
                 recordWordGameStatus(correctWordObj.word, 'mastered');
             }
@@ -4012,7 +2404,6 @@
                     if (catSelect.value === 'Random') {
                         progressDB['RM_' + correctWordObj.word] = true;
                         localStorage.setItem('greProgressDB', JSON.stringify(progressDB));
-                        hasUnsavedChanges = true;
                     }
                 }
             }
@@ -4101,7 +2492,6 @@
                         progressDB[progressKey] = currentIndex;
                         progressDB[progressKey + '_matched'] = Array.from(sessionMatchedIndices);
                         localStorage.setItem('greProgressDB', JSON.stringify(progressDB));
-                        hasUnsavedChanges = true;
                     }
                     renderCard();
                 } else {
@@ -4110,7 +2500,6 @@
                         progressDB[progressKey] = 'COMPLETED'; 
                         delete progressDB[progressKey + '_matched'];
                         localStorage.setItem('greProgressDB', JSON.stringify(progressDB));
-                        hasUnsavedChanges = true;
                     }
 
                     isSessionComplete = true;
@@ -4211,7 +2600,6 @@
                     progressDB[progressKey] = 'COMPLETED'; 
                     delete progressDB[progressKey + '_matched'];
                     localStorage.setItem('greProgressDB', JSON.stringify(progressDB));
-                    hasUnsavedChanges = true;
                 }
 
                 isSessionComplete = true;
@@ -4328,1370 +2716,9 @@
             }
         }, { passive: false });
 
-        // =========================================================================
-        // READING COMPREHENSION QUIZ MODULE
-        // =========================================================================
-
-        let activeQuizId = localStorage.getItem('greActiveQuizId') || 'quiz1';
-
-        const passageQuizzes = {
-            quiz1: {
-                id: 'quiz1',
-                title: 'Quiz 1 — Reading Comprehension only',
-                subtitle: 'Long Passage & Paragraph Argument (Weaken/Strengthen, Evaluate Argument, Paradox, Assumption)',
-                icon: '📖',
-                storageKey: 'grePassageProgress'
-            },
-            quiz2: {
-                id: 'quiz2',
-                title: 'Quiz 3 — Full Verbal Reasoning',
-                subtitle: 'Text Completion, Sentence Equivalence, Reading Comprehension',
-                icon: '✍️',
-                storageKey: 'grePassageProgress2'
-            },
-            quiz3: {
-                id: 'quiz3',
-                title: 'Quiz 2 — Sentence Completion & Equivalence',
-                subtitle: 'Text Completion (1, 2, 3 Blanks) & Sentence Equivalence',
-                icon: '⚡',
-                storageKey: 'grePassageProgress3'
-            }
-        };
-
-        const passageDataQuiz1 = {
-            passageTitle: "Classic Maya Civilization Collapse",
-            passageParagraphs: [
-                [
-                    "The decline of the Classic Maya civilization during the eighth and ninth centuries remains one of archaeology’s most fiercely contested debates, primarily divided between environmental determinists and political theorists.",
-                    "For decades, the prevailing consensus favored internal systemic failure—warfare, agricultural degradation, or peasant revolts.",
-                    "However, the turn of the twenty-first century witnessed a dramatic paradigm shift, catalyzed by paleoclimatologist Richardson Gill’s sweeping hypothesis that a series of catastrophic megadroughts was the singular, proximate cause of the collapse.",
-                    "Gill’s model, relying on sedimentary cores from the Yucatan Peninsula, offers an elegant, if rigid, explanation: without water, the intensely centralized divine kingships simply imploded."
-                ],
-                [
-                    "Yet, treating the Maya collapse as a monolithic event ignores critical geographic and temporal variances.",
-                    "Scholars like James Aimers argue that the term \"collapse\" itself is a misnomer, masking a highly nuanced process of regional adaptation and relocation.",
-                    "In the northern lowlands, for instance, cities like Chichen Itza actually flourished during the very period the southern centers were being abandoned.",
-                    "Aimers’s critique trades the catastrophic for the gradual, suggesting that while drought undoubtedly strained resources, the ultimate dissolution of Classic Maya society was mediated by local political flexibility and trade network resilience.",
-                    "To attribute the fall of an entire civilization to a single meteorological anomaly is to reduce complex statecraft to mere ecology."
-                ],
-                [
-                    "A further complication arises from the work of archaeologist David Webster, who suggests that endemic warfare, driven by demographic pressures and elite overproduction, had already hollowed out the institutional stability of the southern lowlands before the severe droughts manifested.",
-                    "In Webster’s view, the environmental crises did not initiate the collapse but rather served as the coup de grâce for a system already teetering on the brink of structural insolvency.",
-                    "While Gill’s supporters counter that the escalating warfare itself was a direct consequence of resource scarcity induced by early dry spells, this defense risks circular reasoning.",
-                    "It leaves unanswered whether the political architecture of the Maya could have withstood the droughts had it not been fundamentally compromised by centuries of unsustainable baseline growth and elite competition.",
-                    "Ultimately, the synthesis of these viewpoints suggests that the collapse was not a uniform curtain drop, but an unevenly distributed dissolution wherein environmental pressures acted upon highly variable regional vulnerabilities."
-                ]
-            ],
-            questions: [
-                {
-                    id: "p_q1",
-                    type: "single",
-                    passageBased: true,
-                    question: "In the context in which it is used, “monolithic” most nearly means",
-                    options: ["architectural", "uniform", "ancient", "unyielding", "monumental"],
-                    answer: 1,
-                    explanation: "The passage contrasts a \"monolithic event\" with \"geographic and temporal variances\" in the very same sentence. It further details how different regions experienced different outcomes (some cities flourished while others were abandoned). Therefore, in this context, \"monolithic\" means uniform or entirely homogenous. (B) is the correct answer."
-                },
-                {
-                    id: "p_q2",
-                    type: "single",
-                    passageBased: true,
-                    question: "The author of the passage would take exception to all of the following statements regarding Gill’s hypothesis EXCEPT?",
-                    options: [
-                        "Gill’s hypothesis is characterized by a high degree of nuance regarding regional geographic differences.",
-                        "Gill's model successfully accounts for the flourishing of northern lowland cities like Chichen Itza.",
-                        "The explanatory power of Gill's megadrought theory is uniformly applicable across the entirety of the Yucatan Peninsula.",
-                        "Gill's hypothesis offers an explanation that lacks flexibility despite its empirical basis.",
-                        "Gill's work completely aligns with the classical twentieth-century consensus on Maya decline."
-                    ],
-                    answer: 3,
-                    explanation: "\"Take exception to\" means to disagree with. Because this is an EXCEPT question, the correct answer is a statement the author would agree with or would not dispute. In the first paragraph, the author calls Gill's hypothesis \"elegant, if rigid,\" indicating that it lacks flexibility despite its reliance on empirical data like sedimentary cores. Therefore, the author agrees with statement (D). The author explicitly disputes or contradicts the assertions made in A, B, C, and E throughout the text."
-                },
-                {
-                    id: "p_q3",
-                    type: "multiple",
-                    passageBased: true,
-                    question: "According to the passage, James Aimers’s view of the Maya decline differs from Richardson Gill’s model in which of the following ways? (Select ALL answers that apply.)",
-                    options: [
-                        "Aimers emphasizes regional adaptation and relocation rather than a total societal implosion.",
-                        "Aimers rejects the premise that environmental factors played any role in the strain on Maya resources.",
-                        "Aimers views the phenomenon as a gradual socio-political shift rather than an abrupt, uniform catastrophe."
-                    ],
-                    answer: [0, 2],
-                    explanation: "Statement (A) is correct because the second paragraph explicitly states that Aimers argues the term collapse masks a \"highly nuanced process of regional adaptation and relocation.\"\n\nStatement (B) is incorrect because the text notes that Aimers suggests \"drought undoubtedly strained resources,\" meaning he does not reject the role of environmental factors entirely.\n\nStatement (C) is correct because the text states that Aimers's critique \"trades the catastrophic for the gradual.\" Therefore, both A and C apply."
-                },
-                {
-                    id: "p_q5",
-                    type: "single",
-                    passageBased: true,
-                    question: "It can be inferred from the passage that David Webster would be most likely to agree with which of the following statements?",
-                    options: [
-                        "Environmental factors were entirely irrelevant to the abandonment of the southern lowland centers.",
-                        "Internal socio-political pressures had already compromised Maya institutional stability prior to the worst of the climate crises.",
-                        "Elite overproduction was a direct consequence of the megadroughts described by Gill.",
-                        "The Maya political system was robust enough to survive structural insolvency if climate conditions had remained stable.",
-                        "Southern lowland centers were abandoned primarily due to peasant revolts rather than inter-city warfare."
-                    ],
-                    answer: 1,
-                    explanation: "The third paragraph states that in Webster's view, \"endemic warfare, driven by demographic pressures and elite overproduction, had already hollowed out the institutional stability of the southern lowlands before the severe droughts manifested.\" This directly supports the inference that socio-political pressures compromised stability prior to the climate crisis, making (B) the correct answer."
-                },
-                {
-                    id: "p_q4",
-                    type: "sentence",
-                    passageBased: true,
-                    question: "Select the sentence that identifies a potential logical flaw in the counterargument made by proponents of the environmental explanation.",
-                    answer: "While Gill’s supporters counter that the escalating warfare itself was a direct consequence of resource scarcity induced by early dry spells, this defense risks circular reasoning.",
-                    explanation: "The third paragraph outlines the debate between David Webster's structural warfare theory and Gill's environmental theory. The selected sentence directly points out that the counterargument offered by Gill's supporters \"risks circular reasoning,\" which is a logical flaw."
-                },
-                {
-                    id: "p_q11",
-                    type: "sentence",
-                    passageBased: true,
-                    question: "Select the sentence that introduces an empirical data source used to support a monocausal theory of the Maya collapse.",
-                    answer: "Gill’s model, relying on sedimentary cores from the Yucatan Peninsula, offers an elegant, if rigid, explanation: without water, the intensely centralized divine kingships simply imploded.",
-                    explanation: "This sentence mentions \"sedimentary cores\" (the empirical data source) used by Richardson Gill to support his megadrought theory (the monocausal, or single-cause, theory)."
-                },
-                {
-                    id: "p_q12",
-                    type: "sentence",
-                    passageBased: true,
-                    question: "Select the sentence that provides specific historical evidence to challenge the idea of a uniform, civilization-wide decline.",
-                    answer: "In the northern lowlands, for instance, cities like Chichen Itza actually flourished during the very period the southern centers were being abandoned.",
-                    explanation: "This sentence offers a concrete historical example (Chichen Itza flourishing while the south was abandoned) to prove that the collapse was not uniform or \"monolithic.\""
-                },
-                {
-                    id: "p_q6",
-                    type: "single",
-                    passageBased: false,
-                    prompt: "A major technology corporation has observed a surge in employee complaints regarding digital eye strain. In an effort to curb these symptoms and improve workplace wellness, the company has replaced traditional backlit LCD monitors with reflective e-ink displays across its primary corporate offices. The company's executive board predicts that the number of eye strain complaints will significantly decrease over the next quarter following this installation.",
-                    promptLabel: "PARAGRAPH ARGUMENT — STRENGTHEN",
-                    question: "Which of the following, if true, most strengthens the validity of the conclusion?",
-                    options: [
-                        "Most employees at the company use their workstations for greater than six hours per day.",
-                        "Reflective e-ink displays emit significantly less high-energy blue light, which clinical studies have directly linked to corporate eye strain complaints.",
-                        "The capital expense required to procure e-ink displays is higher than that of maintaining traditional LCD monitors.",
-                        "Employees who wore corrective prescription lenses reported no changes in visual comfort during a brief pre-installation trial phase.",
-                        "Other corporations that introduced ergonomic keyboard setups saw a minor decrease in repetitive strain injuries."
-                    ],
-                    answer: 1,
-                    explanation: "The argument assumes a causal link between installing e-ink displays and reducing eye strain complaints. (B) strengthens the argument by providing the missing empirical link: it explains why e-ink displays would reduce strain (by eliminating high-energy blue light, a proven cause of the complaints). This validates the board's prediction."
-                },
-                {
-                    id: "p_q7",
-                    type: "single",
-                    passageBased: false,
-                    prompt: "Organic produce at Meadowbrook Farms grocery store costs roughly 30 percent more than conventional produce of the exact same variety. A consumer advocacy group claims that the grocery franchise is simply taking advantage of its reputation for health-conscious options to reap artificially higher profit margins on those organic items.",
-                    promptLabel: "PARAGRAPH ARGUMENT — EVALUATE",
-                    question: "In evaluating the argument, it would be most useful to compare",
-                    options: [
-                        "the nutritional and vitamin content of the organic produce with that of the conventional produce at Meadowbrook Farms.",
-                        "the wholesale procurement, handling, and farming overhead costs of organic produce with the comparable costs for conventional produce.",
-                        "the average household income of consumers who shop at Meadowbrook Farms with the national average household income.",
-                        "the sales volume of conventional produce at Meadowbrook Farms with the sales volume of conventional produce at competing grocery chains.",
-                        "the percentage of profit derived from organic vegetables versus organic fruits within Meadowbrook Farms stores."
-                    ],
-                    answer: 1,
-                    explanation: "The consumer group claims that the higher price is purely due to price gouging (\"exploiting its reputation\"). To evaluate this claim, we must check if there is an alternative, valid reason for the higher price—such as higher production or operating costs. (B) allows us to make this comparison. If organic items cost 30 percent more to procure and handle, the store isn't necessarily exploiting anyone; if the overhead costs are identical, the group's argument is highly strengthened."
-                },
-                {
-                    id: "p_q8",
-                    type: "single",
-                    passageBased: false,
-                    prompt: "Economist: To revitalize the manufacturing sector in the province of Oakhaven, the regional government should provide tax credits exclusively to firms that construct automated robotics factories. While this policy targets a highly specific sub-sector, the resulting industrial ecosystem will make Oakhaven more economically resilient than any other province. This is not to say that tax credits should be distributed to all technology firms. Rather, only to those directly manufacturing industrial robotics.",
-                    promptLabel: "PARAGRAPH ARGUMENT — ASSUMPTION",
-                    question: "The conclusion drawn above depends on which of the following assumptions?",
-                    options: [
-                        "Traditional manufacturing sub-sectors, such as textiles and steel, are completely incapable of experiencing job growth.",
-                        "Oakhaven currently possesses a significantly higher unemployment rate than neighboring provinces.",
-                        "Industrial robotics manufacturing capability is the primary indicator and driver of a province's long-term economic resilience.",
-                        "It is impossible for automated robotics factories to operate successfully without relying heavily on imported raw materials.",
-                        "The tax revenue lost from these targeted credits will be instantly offset by corporate property taxes within two fiscal years."
-                    ],
-                    answer: 2,
-                    explanation: "The economist concludes that subsidizing this single, specific sub-sector will make Oakhaven \"more economically resilient than any other province.\" For this to hold true, the economist must assume that industrial robotics is the central, defining factor in economic resilience. If something else matters more, or if robotics doesn't drive resilience, the argument fails. This directly points to (C)."
-                },
-                {
-                    id: "p_q9",
-                    type: "single",
-                    passageBased: false,
-                    prompt: "In a certain territory, over 75 percent of households own a personal vehicle, but historically, premium comprehensive vehicle insurance policies have sold poorly in this region. The percentage of land and population devoted to car ownership is not expected to change, and the average traffic accident rate has slowly risen over the past decade. Despite this trend, a new international insurance firm is building a large headquarters in the territory, and its business plan for success depends on strong local sales of its premium insurance plans. Both the firm's executives and industry analysts expect this venture to be highly profitable over the next few years.",
-                    promptLabel: "PARAGRAPH ARGUMENT — PARADOX",
-                    question: "Which of the following, if true, most helps to provide a justification for the firm's and the analysts' optimistic expectations?",
-                    options: [
-                        "The average cost of medical care and vehicle replacement parts has spiked drastically, making basic legal-minimum liability coverage insufficient to protect drivers from catastrophic financial ruin.",
-                        "The new insurance firm plans to launch an aggressive marketing campaign focused on sponsoring major professional sporting events in the capital.",
-                        "The regional government recently voted to decrease the mandatory minimum liability coverage required for registered drivers.",
-                        "Premium insurance policies offer a wider variety of digital customer service hotlines than standard or basic insurance policies do.",
-                        "Many citizens prefer to use public transit networks during peak weekend traffic hours rather than driving their personal vehicles."
-                    ],
-                    answer: 0,
-                    explanation: "The paradox is that premium insurance historically sells poorly and accident rates are rising, yet analysts expect a new premium insurance company to thrive on local sales. (A) resolves the paradox by explaining why consumer behavior is about to change: basic insurance is no longer sufficient due to skyrocketing medical and repair costs, forcing drivers to upgrade to premium plans to avoid financial ruin."
-                },
-                {
-                    id: "p_q10",
-                    type: "single",
-                    passageBased: false,
-                    prompt: "A municipal transit authority observed that city bus ridership declined by 15 percent immediately after they implemented a 50-cent fare increase. In an effort to restore ridership to its previous historical levels, the authority plans to lower fares back to their original rate next month, concluding that this price reduction will bring back all the lost passengers.",
-                    promptLabel: "PARAGRAPH ARGUMENT — WEAKEN",
-                    question: "Which of the following, if true, most seriously weakens the validity of the conclusion?",
-                    options: [
-                        "The temporary fare increase successfully allowed the transit authority to balance its structural budget deficit for the fiscal year.",
-                        "During the period of the fare increase, a new subterranean light rail network opened along identical transit routes, permanently drawing commuter habits away from the bus system.",
-                        "A small percentage of city residents rely on the bus system daily regardless of fluctuations in the fare price.",
-                        "The transit authority did not aggressively publicize the initial fare increase before it went into effect last year.",
-                        "Neighboring municipalities charge higher average transit fares than this city does."
-                    ],
-                    answer: 1,
-                    explanation: "The transit authority assumes that price was the only reason ridership dropped and that reversing the price change will reverse the effect. (B) introduces an alternative, permanent cause for the drop in ridership: the opening of a competing light rail network. If commuters have permanently switched to the light rail, simply lowering bus fares will not bring them back, severely weakening the authority's conclusion."
-                }
-            ]
-        };
-
-        const passageDataQuiz2 = {
-            passageTitle: "Historical Linguistics & Population Migration",
-            passageParagraphs: [
-                [
-                    "For decades, historical linguists operated under the structuralist assumption that language evolution is primarily an internal, self-contained mechanism driven by phonetic drift and grammaticalization.",
-                    "This view posits that languages change over generations as speakers naturally streamline complex pronunciations or repurpose lexical items into structural markers, entirely independent of external societal disruptions.",
-                    "However, recent sociolinguistic frameworks have challenged this insular paradigm, arguing instead that large-scale linguistic shifts are intrinsically bound to demic diffusion\u2014the physical migration of human populations\u2014and cultural contact.",
-                    "By cross-referencing phylogenetic language trees with ancient DNA (aDNA) analysis, researchers have demonstrated that the expansion of the Indo-European language family closely correlates with the pastoralist migrations of the Yamnaya culture from the Pontic-Caspian steppe during the Early Bronze Age.",
-                    "This interdisciplinary synthesis suggests that linguistic maps cannot be decoupled from demographic history.",
-                    "Critics of this contact-driven model caution against an over-reliance on genetic data, arguing that language can diffuse across static populations through trade networks and elite dominance without substantial genetic turnover, as seen in the historical spread of Latin across Western Europe.",
-                    "Nonetheless, the integration of biomolecular archaeology has fundamentally destabilized the notion of language as a pristine, closed system evolving in an environmental vacuum."
-                ]
-            ],
-            questions: [
-                {
-                    id: "v2_q1",
-                    type: "single",
-                    passageBased: false,
-                    prompt: "Given the absolute lack of empirical evidence supporting the claim, the committee\u2019s decision to greenlight the multi-million dollar expansion project was viewed by many as entirely _______.",
-                    promptLabel: "TEXT COMPLETION",
-                    question: "Select the word that best completes the sentence.",
-                    options: ["judicious", "capricious", "inevitable", "verified", "customary"],
-                    answer: 1,
-                    explanation: "The sentence contrasts the action (greenlighting a huge project) with the basis for it (absolute lack of empirical evidence). Acting without evidence means the decision was arbitrary or impulsive. \"Capricious\" perfectly captures this.\n\nWhy the others fail: \"Judicious\" (wise) and \"verified\" (proven) contradict the lack of evidence. \"Inevitable\" (unavoidable) and \"customary\" (traditional) are unsupported."
-                },
-                {
-                    id: "v2_q2",
-                    type: "two_blank",
-                    passageBased: false,
-                    prompt: "Although the professor’s lectures were initially criticized for being excessively (i)_______, careful review of his course syllabus revealed a surprisingly (ii)_______ underlying structure that unified the seemingly disparate topics.",
-                    promptLabel: "TEXT COMPLETION",
-                    question: "Select one entry for each blank from the corresponding column of choices.",
-                    blanks: [
-                        { label: "Blank (i)", options: ["disjointed", "rigorous", "pedantic"] },
-                        { label: "Blank (ii)", options: ["convoluted", "coherent", "redundant"] }
-                    ],
-                    answer: [0, 1],
-                    explanation: "\"Although\" signals contrast between the two blanks. The second half mentions the structure \"unified\" topics that were \"seemingly disparate.\" The initial criticism (Blank i) must mean scattered → disjointed. The contrast backed by \"unified\" means the structure was well-organized → coherent."
-                },
-                {
-                    id: "v2_q3",
-                    type: "three_blank",
-                    passageBased: false,
-                    prompt: "Early internet pioneers envisioned a decentralized digital landscape that would (i)_______ traditional institutional gatekeepers; however, the contemporary reality features an unprecedented consolidation of power by a handful of tech conglomerates, a development that many critics find profoundly (ii)_______ and completely at odds with the network’s original (iii)_______ ethos.",
-                    promptLabel: "TEXT COMPLETION",
-                    question: "Select one entry for each blank from the corresponding column of choices.",
-                    blanks: [
-                        { label: "Blank (i)", options: ["bypass", "entrench", "scrutinize"] },
-                        { label: "Blank (ii)", options: ["encouraging", "alarming", "predictable"] },
-                        { label: "Blank (iii)", options: ["hierarchical", "mercantilist", "egalitarian"] }
-                    ],
-                    answer: [0, 1, 2],
-                    explanation: "Blank (i): A \"decentralized\" landscape would avoid \"traditional gatekeepers\" → bypass.\n\nBlank (ii): \"However\" contrasts with \"unprecedented consolidation of power.\" Critics view this negatively → alarming.\n\nBlank (iii): The \"original ethos\" of a decentralized, distributed system → egalitarian (the belief that all people are equally important, possess equal fundamental worth, and should have the same rights, privileges, and opportunities in life)."
-                },
-                {
-                    id: "v2_q4",
-                    type: "sentence_equiv",
-                    passageBased: false,
-                    prompt: "Despite the CEO\u2019s efforts to project an aura of total transparency, her cryptic responses during the investigative press conference only served to _______ the truth behind the company\u2019s sudden financial insolvency.",
-                    promptLabel: "SENTENCE EQUIVALENCE",
-                    question: "Select the TWO answer choices that produce sentences most alike in meaning.",
-                    options: ["illuminate", "obfuscate", "complicate", "clarify", "expedite", "cloud"],
-                    answer: [1, 5],
-                    explanation: "\"Despite\" signals contrast between the CEO's goal (\"total transparency\") and the outcome. Her \"cryptic\" responses hid the truth. Both \"obfuscate\" and \"cloud\" mean to make obscure.\n\nWhy the others fail: \"Illuminate\" and \"clarify\" mean the opposite. \"Complicate\" doesn't form a synonym pair with another choice."
-                },
-                {
-                    id: "v2_q5",
-                    type: "sentence_equiv",
-                    passageBased: false,
-                    prompt: "The ancient stone artifact discovered at the remote archaeological site was remarkably _______; it possessed no identifying markers, distinctive tool markings, or structural degradation that could definitively link it to any known regional civilization of that era.",
-                    promptLabel: "SENTENCE EQUIVALENCE",
-                    question: "Select the TWO answer choices that produce sentences most alike in meaning.",
-                    options: ["pristine", "anomalous", "singular", "commonplace", "enigmatic", "inscrutable"],
-                    answer: [4, 5],
-                    explanation: "The artifact has \"no identifying markers\" and cannot be linked to \"any known regional civilization.\" It is deeply mysterious. Both \"enigmatic\" and \"inscrutable\" mean mysterious or impossible to interpret.\n\nWhy the others fail: \"Pristine\" means clean/unspoiled. \"Anomalous\" and \"singular\" don't match the clue about lack of interpretive data."
-                },
-                {
-                    id: "v2_q6",
-                    type: "single",
-                    passageBased: true,
-                    question: "The primary purpose of the passage is to",
-                    options: [
-                        "defend a traditional structuralist model of language evolution against recent empirical criticisms.",
-                        "discuss how recent interdisciplinary research has challenged a long-held view of how languages change.",
-                        "argue that genetic data provides a more reliable metric for mapping language families than phonetic analysis.",
-                        "demonstrate that the spread of Latin in Western Europe is an exception to an otherwise universal linguistic rule.",
-                        "reconcile two competing theories regarding the migration patterns of Bronze Age pastoralists."
-                    ],
-                    answer: 1,
-                    explanation: "The passage opens with a long-held view (structuralist assumption), introduces a challenge (\"However, recent sociolinguistic frameworks...\"), provides interdisciplinary evidence, presents counter-arguments, and concludes the old framework is destabilized. This matches (B).\n\nWhy the others fail: (A) is the opposite. (C) goes too far. (D) treats a counter-example as the main purpose. (E) misidentifies the core topic."
-                },
-                {
-                    id: "v2_q7",
-                    type: "multiple",
-                    passageBased: true,
-                    question: "According to the passage, critics of the contact-driven model argue that language spread can occur through which mechanisms without requiring significant population migration? (Select ALL that apply.)",
-                    options: [
-                        "Commercial exchange systems",
-                        "The political or social influence of ruling classes",
-                        "Natural internal phonetic drift over generations"
-                    ],
-                    answer: [0, 1],
-                    explanation: "The passage states critics argue language can diffuse through \"trade networks and elite dominance without substantial genetic turnover.\"\n\n(A) is correct: \"trade networks\" = commercial exchange systems.\n(B) is correct: \"elite dominance\" = political/social influence of ruling classes.\n(C) is incorrect: \"phonetic drift\" is part of the structuralist model, not the critics' argument."
-                },
-                {
-                    id: "v2_q8",
-                    type: "sentence",
-                    passageBased: true,
-                    question: "Select the sentence that introduces a specific historical example used by critics to contest the idea that language expansion always requires genetic or population turnover.",
-                    answer: "Critics of this contact-driven model caution against an over-reliance on genetic data, arguing that language can diffuse across static populations through trade networks and elite dominance without substantial genetic turnover, as seen in the historical spread of Latin across Western Europe.",
-                    explanation: "This is the only sentence where the critics' counter-argument is paired with a concrete historical example: \"the historical spread of Latin across Western Europe.\""
-                },
-                {
-                    id: "v2_q9",
-                    type: "single",
-                    passageBased: false,
-                    prompt: "A marine biology institute observed a sharp decline in the health of coral reefs near a coastal tourist town. The researchers hypothesized that the primary culprit was the chemical oxybenzone, a common ingredient in commercial sunscreens used by tourists. To test this, the local town council banned all sunscreens containing oxybenzone starting exactly one year ago. Over the past twelve months, the rate of coral bleaching in the area decreased by 40 percent. The council concluded that the ban on oxybenzone sunscreens was directly responsible for the recovery of the coral reef.",
-                    promptLabel: "PARAGRAPH ARGUMENT \u2014 STRENGTHEN",
-                    question: "Which of the following, if true, most strengthens the validity of the council\u2019s conclusion?",
-                    options: [
-                        "The total number of tourists visiting the coastal town\u2019s beaches increased by 15 percent over the past year.",
-                        "Local water temperatures, which are known to induce massive coral bleaching when unusually high, remained at historically normal, stable levels during the past year.",
-                        "A neighboring coastal town that did not ban oxybenzone saw a minor increase in its own coral bleaching rates over the same twelve-month period.",
-                        "Most tourists complied with the ban by purchasing alternative sunscreens that use zinc oxide or titanium dioxide as UV filters.",
-                        "The local coral reef is home to several endangered species of marine life that rely on healthy coral structures for survival."
-                    ],
-                    answer: 1,
-                    explanation: "The argument claims removing oxybenzone caused the reef\u2019s recovery. (B) strengthens this by ruling out a confounding cause: water temperatures were stable and normal. This makes the sunscreen ban more likely the true cause.\n\nWhy the others fail: (A) doesn\u2019t isolate the chemical variable. (C) is correlational from another location. (D) shows compliance but not causation. (E) is irrelevant to causal logic."
-                },
-                {
-                    id: "v2_q10",
-                    type: "single",
-                    passageBased: false,
-                    prompt: "A city manager noticed that traffic congestion at a major downtown intersection dropped significantly after a new synchronized smart-light system was installed. Seeking to reduce congestion across the entire city, the manager plans to install the identical smart-light system at all remaining intersections next month, concluding that this citywide rollout will replicate the initial reduction in traffic delays.",
-                    promptLabel: "PARAGRAPH ARGUMENT \u2014 WEAKEN",
-                    question: "Which of the following, if true, most seriously weakens the city manager\u2019s conclusion?",
-                    options: [
-                        "The smart-light system costs twice as much to maintain annually as traditional timed traffic signals.",
-                        "The downtown intersection features highly predictable, uniform commuter traffic, whereas the remaining city intersections experience highly erratic and unpredictable traffic fluxes that the system\u2019s algorithm cannot process in real time.",
-                        "Several major road construction projects near the downtown intersection were completed right before the smart lights were installed, reopening two previously blocked lanes.",
-                        "Some drivers reported initial confusion when interacting with the newly timed lights during the first week of implementation.",
-                        "The software powering the smart-light system requires monthly data updates to account for seasonal daylight shifts."
-                    ],
-                    answer: 1,
-                    explanation: "The manager assumes what worked for one intersection will work everywhere. (B) shows other intersections have fundamentally different traffic patterns the algorithm can\u2019t handle.\n\nWhy the others fail: (A) is about cost, not effectiveness. (C) explains the first intersection\u2019s success but doesn\u2019t undermine deployment to others as effectively."
-                },
-                {
-                    id: "v2_q11",
-                    type: "single",
-                    passageBased: false,
-                    prompt: "Agricultural analysts observe that switching from traditional soil-based farming to vertical hydroponic indoor farming reduces water usage by 90 percent per acre of crops produced. Therefore, the analysts conclude that if the nation\u2019s agricultural sector transitions entirely to vertical indoor farming, the total amount of water consumed by the nation annually will decrease significantly.",
-                    promptLabel: "PARAGRAPH ARGUMENT \u2014 ASSUMPTION",
-                    question: "The conclusion drawn by the analysts depends on which of the following assumptions?",
-                    options: [
-                        "Vertical indoor farming produces crops that are nutritionally superior to traditionally grown crops.",
-                        "The energy required to power the artificial lighting in vertical farms will not create a substantial carbon footprint.",
-                        "The agricultural sector is currently responsible for a meaningful percentage of the nation\u2019s total annual water consumption.",
-                        "The cost of constructing indoor vertical farming facilities will decrease as the technology becomes more widely adopted.",
-                        "Mainstream consumers will be willing to pay slightly higher prices for produce grown via hydroponic methods."
-                    ],
-                    answer: 2,
-                    explanation: "The argument jumps from a percentage reduction within farming to a massive reduction in national water use. For this to hold, farming must make up a significant portion of national water use. If agriculture only used 0.05% of national water, a 90% drop would change nothing nationally. (C) is a necessary assumption.\n\nWhy the others fail: Nutrition (A), carbon (B), cost (D), and consumer willingness (E) don\u2019t impact the core mathematical logic."
-                },
-                {
-                    id: "v2_q12",
-                    type: "single",
-                    passageBased: false,
-                    prompt: "A premium subscription-based streaming service recently increased its monthly fee by 25 percent. Historically, price hikes of this magnitude within the digital media industry have led to an immediate, sharp wave of subscription cancellations. However, three months after this price increase went into effect, the streaming service reported not only a record-high total number of active subscribers but also its lowest cancellation rate in five years, despite releasing no new high-profile exclusive content during this period.",
-                    promptLabel: "PARAGRAPH ARGUMENT \u2014 PARADOX",
-                    question: "Which of the following, if true, most helps to resolve the apparent discrepancy described above?",
-                    options: [
-                        "The streaming service spent less money on marketing and advertising during the quarter in which the price hike occurred.",
-                        "Two major competing streaming platforms unexpectedly shut down their services permanently a week before the price hike took effect.",
-                        "Customer surveys indicate that current subscribers value high-definition video streaming quality over low cost.",
-                        "The streaming service\u2019s customer service department implemented a new automated chatbot to handle account billing questions.",
-                        "The 25 percent price increase was accompanied by a minor aesthetic restructuring of the platform\u2019s mobile application user interface."
-                    ],
-                    answer: 1,
-                    explanation: "The paradox: Why did a massive price hike lead to more subscribers and fewer cancellations? (B) explains this: two major competitors shut down, flooding this platform with displaced users who had nowhere else to go.\n\nWhy the others fail: Less marketing (A) would decrease acquisition. Preferences (C) don\u2019t explain a sudden increase. Chatbots (D) and UI updates (E) are too minor."
-                }
-            ]
-        };
-
-        const passageDataQuiz3 = {
-            passageTitle: "Sentence Completion & Equivalence",
-            passageParagraphs: [],
-            questions: [
-                {
-                    id: "v3_q1",
-                    type: "single",
-                    passageBased: false,
-                    prompt: "The author's latest novel was criticized for its _______ structure; events did not follow a chronological sequence, instead jumping erratically between different centuries and characters with no apparent transition.",
-                    promptLabel: "TEXT COMPLETION",
-                    question: "Select the word that best completes the sentence.",
-                    options: ["linear", "convoluted", "digressive", "fragmented", "uniform"],
-                    answer: 3,
-                    explanation: "The clue is 'did not follow a chronological sequence, instead jumping erratically...'. This suggests a structure that is broken up or disjointed. 'Fragmented' is the best choice. 'Convoluted' means extremely complex, but 'fragmented' directly matches the jumping/broken nature of the timeline. 'Linear' is the opposite, 'digressive' means departing from the main subject, and 'uniform' means identical or homogeneous."
-                },
-                {
-                    id: "v3_q2",
-                    type: "single",
-                    passageBased: false,
-                    prompt: "Despite his reputation for being exceptionally _______ in public debates, the politician was surprisingly reticent and reserved when speaking in private circles.",
-                    promptLabel: "TEXT COMPLETION",
-                    question: "Select the word that best completes the sentence.",
-                    options: ["taciturn", "garrulous", "imperious", "diffident", "laconic"],
-                    answer: 1,
-                    explanation: "The word 'Despite' indicates a contrast between the politician's public behavior and his private behavior ('reticent and reserved'). Reticent and reserved means quiet and disinclined to speak. The opposite of this is talkative or wordy. 'Garrulous' means excessively talkative, which perfectly fits the contrast. 'Taciturn' and 'laconic' are synonyms for reticent, 'diffident' means shy/lacking self-confidence, and 'imperious' means domineering."
-                },
-                {
-                    id: "v3_q3",
-                    type: "two_blank",
-                    passageBased: false,
-                    prompt: "Because the initial results of the clinical trial were highly (i)_______, the researchers cautioned that it would be (ii)_______ to draw any definitive conclusions about the drug's efficacy until larger cohorts had been tested.",
-                    promptLabel: "TEXT COMPLETION",
-                    question: "Select one entry for each blank from the corresponding column of choices.",
-                    blanks: [
-                        { label: "Blank (i)", options: ["irrefutable", "salutary", "equivocal"] },
-                        { label: "Blank (ii)", options: ["premature", "judicious", "superfluous"] }
-                    ],
-                    answer: [2, 0],
-                    explanation: "The first blank must reflect a quality that leads the researchers to caution against drawing definitive conclusions. 'Equivocal' (open to more than one interpretation; ambiguous or undecided) fits well. Since the results are equivocal, drawing definitive conclusions before testing larger groups would be too early or unwise, making 'premature' the correct fit for the second blank. 'Salutary' means beneficial, 'irrefutable' means impossible to deny, and 'judicious' means wise."
-                },
-                {
-                    id: "v3_q4",
-                    type: "two_blank",
-                    passageBased: false,
-                    prompt: "While some art historians argue that the painter's early works were merely (i)_______ imitations of Renaissance masters, others detect a subtle subversion of classical conventions that foreshadowed the artist's later, highly (ii)_______ style.",
-                    promptLabel: "TEXT COMPLETION",
-                    question: "Select one entry for each blank from the corresponding column of choices.",
-                    blanks: [
-                        { label: "Blank (i)", options: ["idiosyncratic", "slavish", "novice"] },
-                        { label: "Blank (ii)", options: ["derivative", "monotonous", "revolutionary"] }
-                    ],
-                    answer: [1, 2],
-                    explanation: "The first blank describes 'imitations of Renaissance masters'. The contrast is signaled by 'others detect a subtle subversion... that foreshadowed the artist's later...' which means the first group saw them as unoriginal or blindly copying. 'Slavish' means showing no originality or blindly copying. For the second blank, the later style is contrasted with these early imitative works and characterized by 'subversion of classical conventions', indicating it is highly original or 'revolutionary'."
-                },
-                {
-                    id: "v3_q5",
-                    type: "three_blank",
-                    passageBased: false,
-                    prompt: "Though science journalists often portray scientific breakthroughs as (i)_______ events arising from sudden flashes of genius, the reality of academic research is far more (ii)_______, requiring decades of incremental progress, trial and error, and (iii)_______ collaboration.",
-                    promptLabel: "TEXT COMPLETION",
-                    question: "Select one entry for each blank from the corresponding column of choices.",
-                    blanks: [
-                        { label: "Blank (i)", options: ["fortuitous", "gradual", "monolithic"] },
-                        { label: "Blank (ii)", options: ["unremarkable", "capricious", "laborious"] },
-                        { label: "Blank (iii)", options: ["intermittent", "sustained", "peripheral"] }
-                    ],
-                    answer: [0, 2, 1],
-                    explanation: "Blank (i): The prompt contrasts the portrayal of breakthroughs ('sudden flashes of genius') with the actual reality. 'Fortuitous' (happening by chance/accident rather than design, i.e., luck/inspiration) fits best. Blank (ii): The reality is described as requiring 'decades of incremental progress'. This means it is highly demanding and hard work, making 'laborious' the correct choice. Blank (iii): The collaboration needed over decades must be continuous and ongoing, which is described as 'sustained'."
-                },
-                {
-                    id: "v3_q6",
-                    type: "three_blank",
-                    passageBased: false,
-                    prompt: "A society that (i)_______ intellectual dissent and demands absolute conformity eventually suffers from cultural (ii)_______, as the lack of novel ideas prevents the social adaptation necessary to survive in a (iii)_______ global landscape.",
-                    promptLabel: "TEXT COMPLETION",
-                    question: "Select one entry for each blank from the corresponding column of choices.",
-                    blanks: [
-                        { label: "Blank (i)", options: ["fosters", "stifles", "tolerates"] },
-                        { label: "Blank (ii)", options: ["stagnation", "vitality", "exuberance"] },
-                        { label: "Blank (iii)", options: ["static", "homogeneous", "fluid"] }
-                    ],
-                    answer: [1, 0, 2],
-                    explanation: "Blank (i): Demanding absolute conformity means the society suppresses or cracks down on dissent, so it 'stifles' it. Blank (ii): Stifling dissent and having a 'lack of novel ideas' leads to a state of inactive decay or 'stagnation'. Blank (iii): To survive, the society must adapt. This adaptation is needed because the global landscape is constantly changing, dynamic, or 'fluid'."
-                },
-                {
-                    id: "v3_q7",
-                    type: "sentence_equiv",
-                    passageBased: false,
-                    prompt: "The research team’s conclusions were initially met with skepticism, but they were eventually vindicated by a series of _______ experiments conducted by independent laboratories.",
-                    promptLabel: "SENTENCE EQUIVALENCE",
-                    question: "Select the TWO answer choices that produce sentences most alike in meaning.",
-                    options: ["corroborative", "flawed", "dubious", "supporting", "speculative", "innovative"],
-                    answer: [0, 3],
-                    explanation: "The sentence says the team's conclusions were 'eventually vindicated' (proven correct or justified). This means the experiments conducted by other labs must have confirmed their results. Both 'corroborative' and 'supporting' mean to confirm or give support to a statement or theory. 'Flawed' and 'dubious' are negative, 'speculative' means theoretical, and 'innovative' means introducing new ideas."
-                },
-                {
-                    id: "v3_q8",
-                    type: "sentence_equiv",
-                    passageBased: false,
-                    prompt: "Despite the company's public assurances that the reorganization would be painless, many employees remain _______ about their future job security.",
-                    promptLabel: "SENTENCE EQUIVALENCE",
-                    question: "Select the TWO answer choices that produce sentences most alike in meaning.",
-                    options: ["sanguine", "aphetic", "apprehensive", "indifferent", "fearful", "complacent"],
-                    answer: [2, 4],
-                    explanation: "The word 'Despite' indicates a contrast between the company's positive assurances ('painless') and the employees' actual feelings about job security. They would be worried or anxious. 'Apprehensive' and 'fearful' both mean anxious or fearful about the future. 'Sanguine' means optimistic (the opposite), 'indifferent' means unconcerned, and 'complacent' means self-satisfied."
-                },
-                {
-                    id: "v3_q9",
-                    type: "sentence_equiv",
-                    passageBased: false,
-                    prompt: "The diplomat's speeches were renowned for their _______ nature, often leaving foreign ministers struggling to determine his country's true policy positions.",
-                    promptLabel: "SENTENCE EQUIVALENCE",
-                    question: "Select the TWO answer choices that produce sentences most alike in meaning.",
-                    options: ["lucid", "equivocal", "forthright", "candid", "ambiguous", "turgid"],
-                    answer: [1, 4],
-                    explanation: "The clue is 'leaving foreign ministers struggling to determine his country's true policy positions'. This indicates that his speeches were unclear, vague, or had double meanings. Both 'equivocal' and 'ambiguous' mean open to more than one interpretation or vague. 'Lucid', 'forthright', and 'candid' all imply clarity or honesty, which is the opposite of the clue."
-                },
-                {
-                    id: "v3_q10",
-                    type: "sentence_equiv",
-                    passageBased: false,
-                    prompt: "Because the ecosystem is highly fragile, even a _______ disruption in the food chain can trigger a cascading ecological collapse across the entire region.",
-                    promptLabel: "SENTENCE EQUIVALENCE",
-                    question: "Select the TWO answer choices that produce sentences most alike in meaning.",
-                    options: ["catastrophic", "minor", "trivial", "substantial", "profound", "systemic"],
-                    answer: [1, 2],
-                    explanation: "The sentence uses the logic of 'highly fragile', which means that it doesn't take much to disrupt it. Even a small or insignificant disruption can cause a massive ('cascading') collapse. Both 'minor' and 'trivial' mean small or insignificant. 'Catastrophic', 'substantial', and 'profound' would describe a large disruption, which doesn't emphasize the fragility of the ecosystem as effectively."
-                },
-                {
-                    id: "v3_q11",
-                    type: "sentence_equiv",
-                    passageBased: false,
-                    prompt: "For decades, the professor’s monographs were considered the _______ authority on early Byzantine art, cited by nearly every major scholar in the field.",
-                    promptLabel: "SENTENCE EQUIVALENCE",
-                    question: "Select the TWO answer choices that produce sentences most alike in meaning.",
-                    options: ["definitive", "tenuous", "peripheral", "classical", "canonical", "negligible"],
-                    answer: [0, 4],
-                    explanation: "The clue is 'cited by nearly every major scholar in the field'. This means the monographs were seen as the standard, authoritative, or accepted works. Both 'definitive' and 'canonical' mean authoritative, standard, or accepted as rule/fact in a field of study. 'Tenuous' means weak, 'peripheral' means marginal/outer, and 'negligible' means insignificant."
-                },
-                {
-                    id: "v3_q12",
-                    type: "sentence_equiv",
-                    passageBased: false,
-                    prompt: "The modern software developer must avoid the trap of writing _______ code, which may function correctly under ideal circumstances but breaks down when faced with unexpected inputs or network latency.",
-                    promptLabel: "SENTENCE EQUIVALENCE",
-                    question: "Select the TWO answer choices that produce sentences most alike in meaning.",
-                    options: ["robust", "brittle", "fragile", "efficient", "redundant", "obfuscated"],
-                    answer: [1, 2],
-                    explanation: "The clue describes code that 'breaks down when faced with unexpected inputs or network latency'. This means the code is easily broken or delicate. Both 'brittle' and 'fragile' describe something that is easily broken, damaged, or fails under stress. 'Robust' means strong and resilient (the opposite), 'efficient' means performing well, and 'redundant' means superfluous."
-                }
-            ]
-        };
-
-        let passageData = activeQuizId === 'quiz3' ? passageDataQuiz3 : (activeQuizId === 'quiz2' ? passageDataQuiz2 : passageDataQuiz1);
-
-        function switchActiveQuiz(quizId) {
-            activeQuizId = quizId;
-            localStorage.setItem('greActiveQuizId', quizId);
-            passageData = quizId === 'quiz3' ? passageDataQuiz3 : (quizId === 'quiz2' ? passageDataQuiz2 : passageDataQuiz1);
-        }
-
-        let passageState = {
-            currentIdx: 0,
-            answers: {},
-            submitted: {},
-            correctness: {}
-        };
-        let selectedSentencePos = null;
-
-        function loadPassageState() {
-            const saved = localStorage.getItem(passageQuizzes[activeQuizId].storageKey);
-            if (saved) {
-                try {
-                    passageState = JSON.parse(saved);
-                } catch(e) {
-                    console.error("Error loading passage state", e);
-                }
-            } else {
-                resetPassageStateNoConfirm();
-            }
-        }
-
-        function savePassageState() {
-            localStorage.setItem(passageQuizzes[activeQuizId].storageKey, JSON.stringify(passageState));
-        }
-
-        function resetPassageStateNoConfirm() {
-            passageState = {
-                currentIdx: 0,
-                answers: {},
-                submitted: {},
-                correctness: {}
-            };
-            selectedSentencePos = null;
-            savePassageState();
-        }
-
-        function isPassageQuizComplete() {
-            return passageData.questions.every(q => passageState.submitted[q.id]);
-        }
-
-        function goToPassageMode() {
-            // If already in passage-screen, open the quiz selector instead of going back to main menu
-            const activeScreen = _navStack[_navStack.length - 1];
-            if (activeScreen === 'passage-screen') {
-                showQuizSelector();
-                return;
-            }
-
-            if (_navStack.includes('study-screen') && !confirm('Leave your current study session and open Reading & Reasoning? Progress will be saved.')) {
-                return;
-            }
-            _navStack = ['setup-screen', 'passage-screen'];
-            _showScreen('passage-screen');
-            showQuizSelector();
-        }
-
-        function showQuizSelector() {
-            document.getElementById('passage-quiz-container').classList.add('hidden');
-            document.getElementById('passage-quiz-container').classList.remove('flex');
-            document.getElementById('passage-results-container').classList.add('hidden');
-            document.getElementById('passage-quiz-selector').classList.remove('hidden');
-            document.getElementById('passage-reset-btn').classList.add('hidden');
-            
-            const titleEl = document.getElementById('passage-main-title');
-            const subtitleEl = document.getElementById('passage-subtitle');
-            if (titleEl) titleEl.innerText = "Reading & Reasoning";
-            if (subtitleEl) subtitleEl.innerText = "GRE Reading Comprehension";
-            
-            ['quiz1', 'quiz2', 'quiz3'].forEach(qId => {
-                const meta = passageQuizzes[qId];
-                const data = qId === 'quiz3' ? passageDataQuiz3 : (qId === 'quiz2' ? passageDataQuiz2 : passageDataQuiz1);
-                const saved = localStorage.getItem(meta.storageKey);
-                let progress = 0, correct = 0, total = data.questions.length;
-                if (saved) {
-                    try {
-                        const st = JSON.parse(saved);
-                        progress = Object.keys(st.submitted || {}).filter(k => st.submitted[k]).length;
-                        correct = Object.keys(st.correctness || {}).filter(k => st.correctness[k]).length;
-                    } catch(e) {}
-                }
-                const card = document.getElementById('quiz-select-' + qId);
-                if (card) {
-                    const pctEl = card.querySelector('.quiz-select-progress');
-                    if (pctEl) {
-                        if (progress > 0) {
-                            pctEl.innerText = progress === total ? `Completed — ${correct}/${total} correct` : `${progress}/${total} answered`;
-                            pctEl.classList.remove('hidden');
-                        } else {
-                            pctEl.innerText = 'Not started';
-                            pctEl.classList.remove('hidden');
-                        }
-                    }
-                }
-            });
-        }
-
-        function updatePassageHeader(quizId) {
-            const titleEl = document.getElementById('passage-main-title');
-            const subtitleEl = document.getElementById('passage-subtitle');
-            if (!titleEl || !subtitleEl) return;
-
-            if (quizId === 'quiz1') {
-                titleEl.innerText = "Quiz 1";
-                subtitleEl.innerText = "Reading Comprehension";
-            } else if (quizId === 'quiz3') {
-                titleEl.innerText = "Quiz 2";
-                subtitleEl.innerText = "Sentence Completion & Equivalence";
-            } else if (quizId === 'quiz2') {
-                titleEl.innerText = "Quiz 3";
-                subtitleEl.innerText = "Full Verbal Reasoning";
-            }
-        }
-
-        function selectQuiz(quizId) {
-            switchActiveQuiz(quizId);
-            document.getElementById('passage-quiz-selector').classList.add('hidden');
-            document.getElementById('passage-reset-btn').classList.remove('hidden');
-            
-            loadPassageState();
-            updatePassageHeader(quizId);
-            
-            if (isPassageQuizComplete()) {
-                showPassageScoreScreen();
-            } else {
-                let firstUnsubmitted = 0;
-                while (firstUnsubmitted < passageData.questions.length && passageState.submitted[passageData.questions[firstUnsubmitted].id]) {
-                    firstUnsubmitted++;
-                }
-                if (firstUnsubmitted < passageData.questions.length) {
-                    passageState.currentIdx = firstUnsubmitted;
-                } else {
-                    passageState.currentIdx = 0;
-                }
-                
-                document.getElementById('passage-quiz-container').classList.remove('hidden');
-                document.getElementById('passage-quiz-container').classList.add('flex');
-                document.getElementById('passage-results-container').classList.add('hidden');
-                
-                renderPassageQuestion(passageState.currentIdx);
-            }
-        }
-
-        function passageBack() {
-            const selector = document.getElementById('passage-quiz-selector');
-            // If quiz selector is already showing, go back to main menu
-            if (!selector.classList.contains('hidden')) {
-                _navStack = ['setup-screen'];
-                _showScreen('setup-screen');
-                return;
-            }
-            // Otherwise go back to quiz selector
-            showQuizSelector();
-        }
-
-        function renderPassageQuestion(index) {
-            passageState.currentIdx = index;
-            savePassageState();
-            
-            const question = passageData.questions[index];
-            selectedSentencePos = null;
-            
-            if (question.passageBased) {
-                document.getElementById('passage-pane-title').innerText = "Reading Passage";
-                renderPassageTextContent(question.type === 'sentence');
-            } else {
-                document.getElementById('passage-pane-title').innerText = question.promptLabel || "PARAGRAPH ARGUMENT";
-                document.getElementById('passage-scroll-container').innerHTML = `
-                    <p class="mb-4 text-justify leading-relaxed font-sans text-slate-700 dark:text-slate-300 text-base sm:text-[17px] select-text">
-                        ${question.prompt}
-                    </p>
-                `;
-            }
-            
-            document.getElementById('passage-question-text').innerText = question.question;
-            
-            const optionsContainer = document.getElementById('passage-options-container');
-            optionsContainer.innerHTML = '';
-            
-            const isSubmitted = passageState.submitted[question.id];
-            const savedAnswer = passageState.answers[question.id];
-            
-            if (question.type === 'single') {
-                question.options.forEach((opt, oIdx) => {
-                    const btn = document.createElement('button');
-                    btn.className = "w-full text-left p-3.5 rounded-xl border font-sans text-sm sm:text-[15px] font-medium transition-all duration-155 flex items-start gap-3 select-none text-black dark:text-white";
-                    
-                    const isSelected = savedAnswer === oIdx;
-                    
-                    if (isSubmitted) {
-                        btn.disabled = true;
-                        const isCorrect = oIdx === question.answer;
-                        if (isCorrect) {
-                            btn.className += " border-emerald-500 bg-emerald-50 dark:bg-emerald-950/20 text-black dark:text-white";
-                        } else if (isSelected) {
-                            btn.className += " border-rose-500 bg-rose-50 dark:bg-rose-950/20 text-black dark:text-white";
-                        } else {
-                            btn.className += " border-slate-200 dark:border-neutral-800 text-slate-400 dark:text-slate-500";
-                        }
-                    } else {
-                        if (isSelected) {
-                            btn.className += " border-primary-600 bg-primary-50 dark:bg-primary-950/20 text-black dark:text-white ring-2 ring-primary-500/35";
-                        } else {
-                            btn.className += " border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:bg-slate-50 dark:hover:bg-neutral-800 text-black dark:text-white";
-                        }
-                        
-                        btn.onclick = () => {
-                            passageState.answers[question.id] = oIdx;
-                            savePassageState();
-                            renderPassageQuestion(index);
-                        };
-                    }
-                    
-                    const badge = document.createElement('span');
-                    badge.className = `inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold shrink-0 ${
-                        isSelected 
-                            ? 'bg-primary-600 text-white' 
-                            : isSubmitted && oIdx === question.answer
-                                ? 'bg-emerald-600 text-white'
-                                : isSubmitted && isSelected
-                                    ? 'bg-rose-600 text-white'
-                                    : 'bg-slate-100 dark:bg-neutral-800 text-slate-500 dark:text-slate-400'
-                    }`;
-                    badge.innerText = String.fromCharCode(65 + oIdx);
-                    
-                    btn.appendChild(badge);
-                    
-                    const textEl = document.createElement('span');
-                    textEl.innerText = opt;
-                    btn.appendChild(textEl);
-                    
-                    optionsContainer.appendChild(btn);
-                });
-            } else if (question.type === 'multiple') {
-                question.options.forEach((opt, oIdx) => {
-                    const btn = document.createElement('button');
-                    btn.className = "w-full text-left p-3.5 rounded-xl border font-sans text-sm sm:text-[15px] font-medium transition-all duration-155 flex items-start gap-3 select-none text-black dark:text-white";
-                    
-                    const isSelected = Array.isArray(savedAnswer) && savedAnswer.includes(oIdx);
-                    const isCorrectOption = question.answer.includes(oIdx);
-                    
-                    if (isSubmitted) {
-                        btn.disabled = true;
-                        if (isCorrectOption) {
-                            btn.className += " border-emerald-500 bg-emerald-50 dark:bg-emerald-950/20 text-black dark:text-white";
-                        } else if (isSelected) {
-                            btn.className += " border-rose-500 bg-rose-50 dark:bg-rose-950/20 text-black dark:text-white";
-                        } else {
-                            btn.className += " border-slate-200 dark:border-neutral-800 text-slate-400 dark:text-slate-500";
-                        }
-                    } else {
-                        if (isSelected) {
-                            btn.className += " border-primary-600 bg-primary-50 dark:bg-primary-950/20 text-black dark:text-white ring-2 ring-primary-500/35";
-                        } else {
-                            btn.className += " border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:bg-slate-50 dark:hover:bg-neutral-800 text-black dark:text-white";
-                        }
-                        
-                        btn.onclick = () => {
-                            let currentAnswers = passageState.answers[question.id] || [];
-                            if (!Array.isArray(currentAnswers)) currentAnswers = [];
-                            if (currentAnswers.includes(oIdx)) {
-                                currentAnswers = currentAnswers.filter(x => x !== oIdx);
-                            } else {
-                                currentAnswers.push(oIdx);
-                            }
-                            passageState.answers[question.id] = currentAnswers;
-                            savePassageState();
-                            renderPassageQuestion(index);
-                        };
-                    }
-                    
-                    const badge = document.createElement('span');
-                    badge.className = `inline-flex items-center justify-center w-5 h-5 rounded text-[10px] font-bold shrink-0 ${
-                        isSelected 
-                            ? 'bg-primary-600 text-white' 
-                            : isSubmitted && isCorrectOption
-                                ? 'bg-emerald-600 text-white'
-                                : isSubmitted && isSelected
-                                    ? 'bg-rose-600 text-white'
-                                    : 'bg-slate-100 dark:bg-neutral-800 text-slate-500 dark:text-slate-400'
-                    }`;
-                    badge.innerHTML = isSelected || (isSubmitted && isCorrectOption) 
-                        ? `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>` 
-                        : String.fromCharCode(65 + oIdx);
-                    
-                    btn.appendChild(badge);
-                    
-                    const textEl = document.createElement('span');
-                    textEl.innerText = opt;
-                    btn.appendChild(textEl);
-                    
-                    optionsContainer.appendChild(btn);
-                });
-            } else if (question.type === 'sentence') {
-                const helper = document.createElement('div');
-                helper.className = "p-4 rounded-xl border border-dashed border-amber-300 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300 text-xs sm:text-sm leading-relaxed flex gap-3";
-                helper.innerHTML = `
-                    <svg class="w-5 h-5 shrink-0 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                    <div>
-                        ${isSubmitted 
-                            ? "<strong>Sentence Selection Completed.</strong> Review the highlighted passage text on the left." 
-                            : "<strong>Action Required:</strong> Click on the sentence in the reading passage on the left that best answers the question."}
-                    </div>
-                `;
-                optionsContainer.appendChild(helper);
-                
-                if (savedAnswer) {
-                    const selectedPreview = document.createElement('div');
-                    if (isSubmitted) {
-                        const isCorrect = passageState.correctness[question.id];
-                        selectedPreview.className = `p-3.5 rounded-xl border text-xs sm:text-sm font-medium text-white shadow-sm ${
-                            isCorrect
-                                ? 'border-emerald-600 bg-emerald-600 dark:bg-emerald-700'
-                                : 'border-rose-600 bg-rose-600 dark:bg-rose-700'
-                        }`;
-                        selectedPreview.innerHTML = `
-                            <div class="text-[10px] uppercase font-bold text-white/70 mb-1 tracking-wider">
-                                Selected Sentence
-                            </div>
-                            <div class="italic text-white text-sm sm:text-base font-semibold leading-relaxed">"${savedAnswer}"</div>
-                        `;
-                    } else {
-                        selectedPreview.className = "p-3.5 rounded-xl border border-slate-250 dark:border-neutral-800 bg-transparent shadow-sm";
-                        selectedPreview.innerHTML = `
-                            <div class="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 mb-1 tracking-wider">
-                                Selected Sentence
-                            </div>
-                            <div class="italic text-slate-800 dark:text-slate-200 text-base sm:text-lg font-semibold leading-relaxed">"${savedAnswer}"</div>
-                        `;
-                    }
-                    optionsContainer.appendChild(selectedPreview);
-                }
-            } else if (question.type === 'two_blank' || question.type === 'three_blank') {
-                // Multi-blank Text Completion
-                const blanks = question.blanks;
-                const numBlanks = blanks.length;
-                const gridCols = numBlanks === 2 ? 'grid-cols-2' : 'grid-cols-3';
-                
-                const wrapper = document.createElement('div');
-                wrapper.className = `grid ${gridCols} gap-3`;
-                
-                blanks.forEach((blank, bIdx) => {
-                    const col = document.createElement('div');
-                    col.className = 'space-y-2';
-                    
-                    const label = document.createElement('div');
-                    label.className = 'text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider pb-1 border-b border-slate-200 dark:border-neutral-700 mb-1';
-                    label.innerText = blank.label;
-                    col.appendChild(label);
-                    
-                    blank.options.forEach((opt, oIdx) => {
-                        const btn = document.createElement('button');
-                        btn.className = 'w-full text-left p-2.5 rounded-lg border font-sans text-xs sm:text-sm font-medium transition-all duration-150 flex items-start gap-2 select-none text-black dark:text-white';
-                        
-                        const currentAnswers = Array.isArray(savedAnswer) ? savedAnswer : [];
-                        const isSelected = currentAnswers[bIdx] === oIdx;
-                        const correctVal = question.answer[bIdx];
-                        
-                        if (isSubmitted) {
-                            btn.disabled = true;
-                            if (oIdx === correctVal) {
-                                btn.className += ' border-emerald-500 bg-emerald-50 dark:bg-emerald-950/20';
-                            } else if (isSelected) {
-                                btn.className += ' border-rose-500 bg-rose-50 dark:bg-rose-950/20';
-                            } else {
-                                btn.className += ' border-slate-200 dark:border-neutral-800 text-slate-400 dark:text-slate-500';
-                            }
-                        } else {
-                            if (isSelected) {
-                                btn.className += ' border-primary-600 bg-primary-50 dark:bg-primary-950/20 ring-2 ring-primary-500/35';
-                            } else {
-                                btn.className += ' border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:bg-slate-50 dark:hover:bg-neutral-800';
-                            }
-                            btn.onclick = () => {
-                                let answers = Array.isArray(passageState.answers[question.id]) ? [...passageState.answers[question.id]] : new Array(numBlanks).fill(undefined);
-                                answers[bIdx] = oIdx;
-                                passageState.answers[question.id] = answers;
-                                savePassageState();
-                                renderPassageQuestion(index);
-                            };
-                        }
-                        
-                        const badge = document.createElement('span');
-                        badge.className = `inline-flex items-center justify-center w-4 h-4 rounded-full text-[10px] font-bold shrink-0 ${
-                            isSelected ? 'bg-primary-600 text-white' 
-                            : isSubmitted && oIdx === correctVal ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-100 dark:bg-neutral-800 text-slate-500 dark:text-slate-400'
-                        }`;
-                        badge.innerText = String.fromCharCode(65 + (bIdx * 3) + oIdx);
-                        btn.appendChild(badge);
-                        
-                        const textEl = document.createElement('span');
-                        textEl.innerText = opt;
-                        btn.appendChild(textEl);
-                        
-                        col.appendChild(btn);
-                    });
-                    
-                    wrapper.appendChild(col);
-                });
-                
-                optionsContainer.appendChild(wrapper);
-            } else if (question.type === 'sentence_equiv') {
-                // Sentence Equivalence - select exactly 2
-                const helper = document.createElement('div');
-                helper.className = 'p-3 rounded-lg border border-dashed border-primary-300 dark:border-primary-900/60 bg-primary-50/50 dark:bg-primary-950/20 text-primary-800 dark:text-primary-300 text-xs leading-relaxed mb-2 flex gap-2 items-center';
-                helper.innerHTML = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><span>Select exactly <strong>two</strong> answer choices.</span>`;
-                optionsContainer.appendChild(helper);
-                
-                question.options.forEach((opt, oIdx) => {
-                    const btn = document.createElement('button');
-                    btn.className = 'w-full text-left p-3.5 rounded-xl border font-sans text-sm sm:text-[15px] font-medium transition-all duration-155 flex items-start gap-3 select-none text-black dark:text-white';
-                    
-                    const isSelected = Array.isArray(savedAnswer) && savedAnswer.includes(oIdx);
-                    const isCorrectOption = question.answer.includes(oIdx);
-                    
-                    if (isSubmitted) {
-                        btn.disabled = true;
-                        if (isCorrectOption) {
-                            btn.className += ' border-emerald-500 bg-emerald-50 dark:bg-emerald-950/20';
-                        } else if (isSelected) {
-                            btn.className += ' border-rose-500 bg-rose-50 dark:bg-rose-950/20';
-                        } else {
-                            btn.className += ' border-slate-200 dark:border-neutral-800 text-slate-400 dark:text-slate-500';
-                        }
-                    } else {
-                        if (isSelected) {
-                            btn.className += ' border-primary-600 bg-primary-50 dark:bg-primary-950/20 ring-2 ring-primary-500/35';
-                        } else {
-                            btn.className += ' border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:bg-slate-50 dark:hover:bg-neutral-800';
-                        }
-                        btn.onclick = () => {
-                            let currentAnswers = passageState.answers[question.id] || [];
-                            if (!Array.isArray(currentAnswers)) currentAnswers = [];
-                            if (currentAnswers.includes(oIdx)) {
-                                currentAnswers = currentAnswers.filter(x => x !== oIdx);
-                                passageState.answers[question.id] = currentAnswers;
-                                savePassageState();
-                                renderPassageQuestion(index);
-                            } else {
-                                if (currentAnswers.length >= 2) {
-                                    // Block selection, play haptic, and shake
-                                    haptic();
-                                    btn.classList.add('animate-shake');
-                                    setTimeout(() => {
-                                        btn.classList.remove('animate-shake');
-                                    }, 350);
-                                } else {
-                                    currentAnswers.push(oIdx);
-                                    passageState.answers[question.id] = currentAnswers;
-                                    savePassageState();
-                                    renderPassageQuestion(index);
-                                }
-                            }
-                        };
-                    }
-                    
-                    const badge = document.createElement('span');
-                    badge.className = `inline-flex items-center justify-center w-5 h-5 rounded text-[10px] font-bold shrink-0 ${
-                        isSelected ? 'bg-primary-600 text-white'
-                        : isSubmitted && isCorrectOption ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-100 dark:bg-neutral-800 text-slate-500 dark:text-slate-400'
-                    }`;
-                    badge.innerHTML = isSelected || (isSubmitted && isCorrectOption)
-                        ? `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>`
-                        : String.fromCharCode(65 + oIdx);
-                    btn.appendChild(badge);
-                    
-                    const textEl = document.createElement('span');
-                    textEl.innerText = opt;
-                    btn.appendChild(textEl);
-                    
-                    optionsContainer.appendChild(btn);
-                });
-            }
-            
-            const explContainer = document.getElementById('passage-explanation-container');
-            const submitBtn = document.getElementById('passage-submit-btn');
-            const nextBtn = document.getElementById('passage-next-btn');
-            
-            if (isSubmitted) {
-                explContainer.classList.remove('hidden');
-                
-                const isCorrect = passageState.correctness[question.id];
-                const badge = document.getElementById('passage-feedback-badge');
-                
-                if (isCorrect) {
-                    badge.innerText = "Correct";
-                    badge.className = "px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 border border-emerald-250 dark:border-emerald-900/50";
-                    explContainer.className = "mt-6 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/20 dark:bg-emerald-950/10 transition-all duration-300";
-                } else {
-                    badge.innerText = "Incorrect";
-                    badge.className = "px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300 border border-rose-250 dark:border-rose-900/50";
-                    explContainer.className = "mt-6 p-4 rounded-xl border border-rose-200 dark:border-rose-900/40 bg-rose-50/20 dark:bg-rose-950/10 transition-all duration-300";
-                }
-                
-                document.getElementById('passage-explanation-text').innerText = question.explanation;
-                submitBtn.classList.add('hidden');
-            } else {
-                explContainer.classList.add('hidden');
-                submitBtn.classList.remove('hidden');
-                
-                let hasSelection = false;
-                if (question.type === 'sentence') {
-                    hasSelection = !!savedAnswer;
-                } else if (question.type === 'single') {
-                    hasSelection = savedAnswer !== undefined;
-                } else if (question.type === 'two_blank' || question.type === 'three_blank') {
-                    const numBlanks = question.blanks.length;
-                    hasSelection = Array.isArray(savedAnswer) && savedAnswer.length === numBlanks && savedAnswer.every(v => v !== undefined);
-                } else if (question.type === 'sentence_equiv') {
-                    hasSelection = Array.isArray(savedAnswer) && savedAnswer.length === 2;
-                } else {
-                    hasSelection = Array.isArray(savedAnswer) && savedAnswer.length > 0;
-                }
-                submitBtn.disabled = !hasSelection;
-            }
-            
-            // Next Button Setup (Always Visible)
-            if (index < passageData.questions.length - 1) {
-                nextBtn.innerText = "Next";
-                nextBtn.onclick = passageNextQuestion;
-                nextBtn.disabled = false;
-            } else {
-                nextBtn.innerText = "Finish Quiz";
-                nextBtn.onclick = showPassageScoreScreen;
-                nextBtn.disabled = !isPassageQuizComplete();
-            }
-            
-            document.getElementById('passage-prev-btn').disabled = index === 0;
-            
-            renderPassageProgressDots();
-        }
-
-        function renderPassageTextContent(interactive = false) {
-            const container = document.getElementById('passage-scroll-container');
-            container.innerHTML = '';
-            
-            const question = passageData.questions[passageState.currentIdx];
-            const isSubmitted = passageState.submitted[question.id];
-            const savedAnswer = passageState.answers[question.id];
-            
-            passageData.passageParagraphs.forEach((paragraph, pIdx) => {
-                const pEl = document.createElement('p');
-                pEl.className = "mb-4 text-justify leading-relaxed";
-                
-                paragraph.forEach((sentence, sIdx) => {
-                    const span = document.createElement('span');
-                    span.innerText = sentence + " ";
-                    span.className = "passage-sentence transition-all duration-200 rounded px-1 -mx-1 py-0.5 inline";
-                    span.dataset.paragraph = pIdx;
-                    span.dataset.sentence = sIdx;
-                    
-                    const isSelected = savedAnswer === sentence;
-                    
-                    if (isSubmitted) {
-                        const isCorrectSentence = sentence === question.answer;
-                        if (isCorrectSentence) {
-                            span.className += " bg-emerald-100 dark:bg-emerald-950/60 ring-2 ring-emerald-500 text-emerald-950 dark:text-emerald-100 font-medium";
-                        } else if (isSelected) {
-                            span.className += " bg-rose-100 dark:bg-rose-950/60 ring-2 ring-rose-500 text-rose-950 dark:text-rose-100";
-                        }
-                    } else if (interactive) {
-                        span.className += " cursor-pointer hover:bg-primary-50/50 dark:hover:bg-primary-950/20 hover:text-black dark:hover:text-white";
-                        
-                        if (isSelected) {
-                            span.className += " bg-primary-50 dark:bg-primary-950/30 ring-2 ring-amber-500 text-black dark:text-white font-medium";
-                        }
-                        
-                        span.onclick = () => {
-                            selectSentence(span);
-                        };
-                    }
-                    
-                    pEl.appendChild(span);
-                });
-                
-                container.appendChild(pEl);
-            });
-        }
- 
-        function selectSentence(span) {
-            const question = passageData.questions[passageState.currentIdx];
-            
-            document.querySelectorAll('.passage-sentence').forEach(el => {
-                el.classList.remove('bg-primary-50', 'dark:bg-primary-950/30', 'ring-2', 'ring-amber-500', 'text-black', 'dark:text-white', 'font-medium');
-            });
-            
-            span.className += " bg-primary-50 dark:bg-primary-950/30 ring-2 ring-amber-500 text-black dark:text-white font-medium";
-            
-            const sentenceText = span.innerText.trim();
-            passageState.answers[question.id] = sentenceText;
-            savePassageState();
-            
-            renderPassageQuestion(passageState.currentIdx);
-        }
-
-        function submitPassageAnswer() {
-            haptic();
-            const question = passageData.questions[passageState.currentIdx];
-            const answer = passageState.answers[question.id];
-            
-            let isCorrect = false;
-            
-            if (question.type === 'single') {
-                isCorrect = answer === question.answer;
-            } else if (question.type === 'multiple' || question.type === 'sentence_equiv') {
-                if (Array.isArray(answer) && Array.isArray(question.answer)) {
-                    isCorrect = answer.length === question.answer.length &&
-                                answer.every(x => question.answer.includes(x)) &&
-                                question.answer.every(x => answer.includes(x));
-                }
-            } else if (question.type === 'sentence') {
-                isCorrect = answer === question.answer;
-            } else if (question.type === 'two_blank' || question.type === 'three_blank') {
-                if (Array.isArray(answer) && Array.isArray(question.answer)) {
-                    isCorrect = answer.length === question.answer.length &&
-                                answer.every((v, i) => v === question.answer[i]);
-                }
-            }
-            
-            passageState.submitted[question.id] = true;
-            passageState.correctness[question.id] = isCorrect;
-            savePassageState();
-            renderPassageQuestion(passageState.currentIdx);
-            
-            // Custom smooth scroll animation that is lightweight (no layout thrashing) and fast
-            function smoothScrollToBottom(element) {
-                if (!element) return;
-                const start = element.scrollTop;
-                const target = element.scrollHeight - element.clientHeight;
-                if (target <= start) return;
-                
-                const duration = 250; // ms (snappy transition)
-                const startTime = performance.now();
-                
-                function animate(currentTime) {
-                    const elapsed = currentTime - startTime;
-                    const progress = Math.min(elapsed / duration, 1);
-                    
-                    // Ease-out quad for snappy initial acceleration
-                    const ease = progress * (2 - progress);
-                    
-                    element.scrollTop = start + (target - start) * ease;
-                    
-                    if (progress < 1) {
-                        requestAnimationFrame(animate);
-                    }
-                }
-                requestAnimationFrame(animate);
-            }
-
-            // Scroll both main container (for mobile) and question container (for desktop)
-            setTimeout(() => {
-                const mainEl = document.querySelector('main');
-                const questionContainer = document.getElementById('passage-question-card')?.parentElement;
-                
-                if (mainEl) smoothScrollToBottom(mainEl);
-                if (questionContainer) smoothScrollToBottom(questionContainer);
-                
-                // Backup scroll for document/body just in case
-                smoothScrollToBottom(document.documentElement);
-                smoothScrollToBottom(document.body);
-            }, 50);
-        }
-
-        function passageNextQuestion() {
-            haptic();
-            if (passageState.currentIdx < passageData.questions.length - 1) {
-                renderPassageQuestion(passageState.currentIdx + 1);
-            }
-        }
-
-        function passagePrevQuestion() {
-            haptic();
-            if (passageState.currentIdx > 0) {
-                renderPassageQuestion(passageState.currentIdx - 1);
-            }
-        }
-
-        function renderPassageProgressDots() {
-            const container = document.getElementById('passage-progress-dots');
-            container.innerHTML = '';
-            
-            passageData.questions.forEach((q, idx) => {
-                const dot = document.createElement('button');
-                
-                const isCurrent = idx === passageState.currentIdx;
-                const isSubmitted = passageState.submitted[q.id];
-                const isCorrect = passageState.correctness[q.id];
-                
-                dot.className = "w-7 h-7 rounded-lg text-xs font-bold transition-all flex items-center justify-center border ";
-                
-                if (isCurrent) {
-                    dot.className += "border-primary-600 bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-400 ring-2 ring-primary-500/25";
-                } else if (isSubmitted) {
-                    if (isCorrect) {
-                        dot.className += "border-emerald-500 bg-emerald-500 text-white dark:bg-emerald-950/40 dark:text-emerald-400";
-                    } else {
-                        dot.className += "border-rose-500 bg-rose-500 text-white dark:bg-rose-950/40 dark:text-rose-400";
-                    }
-                } else {
-                    dot.className += "border-slate-200 dark:border-neutral-800 bg-slate-100 dark:bg-neutral-900 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-neutral-800";
-                }
-                
-                dot.innerText = idx + 1;
-                
-                dot.onclick = () => {
-                    haptic();
-                    document.getElementById('passage-quiz-container').classList.remove('hidden');
-                    document.getElementById('passage-quiz-container').classList.add('flex');
-                    document.getElementById('passage-results-container').classList.add('hidden');
-                    renderPassageQuestion(idx);
-                };
-                
-                container.appendChild(dot);
-            });
-        }
-
-        function showPassageScoreScreen() {
-            document.getElementById('passage-quiz-container').classList.add('hidden');
-            document.getElementById('passage-quiz-container').classList.remove('flex');
-            document.getElementById('passage-results-container').classList.remove('hidden');
-            document.getElementById('passage-reset-btn').classList.remove('hidden');
-            
-            let score = 0;
-            passageData.questions.forEach(q => {
-                if (passageState.correctness[q.id]) score++;
-            });
-            
-            const total = passageData.questions.length;
-            const pct = Math.round((score / total) * 100);
-            
-            document.getElementById('passage-results-score').innerText = `${score} / ${total}`;
-            document.getElementById('passage-results-pct').innerText = `${pct}%`;
-            
-            const reviewList = document.getElementById('passage-review-list');
-            reviewList.innerHTML = '';
-            
-            passageData.questions.forEach((q, idx) => {
-                const item = document.createElement('div');
-                item.className = "flex items-center p-3 rounded-xl border border-slate-200/60 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900/50 hover:bg-slate-100 dark:hover:bg-neutral-800/50 cursor-pointer transition-all duration-150 gap-3";
-                
-                const isCorrect = passageState.correctness[q.id];
-                const displayQuestion = q.question.length > 45 ? q.question.substring(0, 42) + '...' : q.question;
-                
-                item.innerHTML = `
-                    <div class="flex items-center gap-3 w-full">
-                        <span class="flex-shrink-0 w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold ${
-                            isCorrect 
-                                ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-250 dark:border-emerald-900/50' 
-                                : 'bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-250 dark:border-rose-900/50'
-                        }">
-                            ${idx + 1}
-                        </span>
-                        <div class="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 truncate">
-                            ${displayQuestion}
-                        </div>
-                    </div>
-                `;
-                
-                item.onclick = () => {
-                    haptic();
-                    document.getElementById('passage-quiz-container').classList.remove('hidden');
-                    document.getElementById('passage-quiz-container').classList.add('flex');
-                    document.getElementById('passage-results-container').classList.add('hidden');
-                    renderPassageQuestion(idx);
-                };
-                
-                reviewList.appendChild(item);
-            });
-        }
-
-        function resetPassageProgress() {
-            haptic();
-            if (confirm("Are you sure you want to reset your quiz progress and start over?")) {
-                resetPassageStateNoConfirm();
-                document.getElementById('passage-quiz-container').classList.remove('hidden');
-                document.getElementById('passage-quiz-container').classList.add('flex');
-                document.getElementById('passage-results-container').classList.add('hidden');
-                renderPassageQuestion(0);
-            }
-        }
-
-        // URL Parameter Routing on Page Load
-        function checkUrlRouting() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const screen = urlParams.get('screen');
-            if (screen === 'library') {
-                goToLibrary();
-            } else if (screen === 'passage') {
-                goToPassageMode();
-            }
-        }
-
         document.addEventListener('DOMContentLoaded', () => {
             initHapticOverlays();
-            checkUrlRouting();
         });
         if (document.readyState !== 'loading') {
             initHapticOverlays();
-            checkUrlRouting();
         }

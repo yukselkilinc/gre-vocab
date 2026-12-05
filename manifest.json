@@ -1,7 +1,7 @@
 {
   "name": "GRE Vocabulary",
   "short_name": "GRE Vocab",
-  "description": "Boost your GRE verbal score using flashcards, quizzes, word-matching, fill-in-the-blanks, and a unique Memory Palace that helps you learn all the words based on their semantic relationships and shared themes.",
+  "description": "Master GRE vocabulary with spaced repetition. Words climb a five-level ladder and come back right when you are about to forget them.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f172a",

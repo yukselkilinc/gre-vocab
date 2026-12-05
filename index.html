@@ -61,8 +61,9 @@
     </script>
     <script src="database.js"></script>
     <link rel="stylesheet" href="index.css">
+    <link rel="stylesheet" href="apple.css">
 </head>
-<body class="bg-slate-50 text-slate-800 dark:bg-black dark:text-slate-100 font-sans h-full flex flex-col overflow-hidden transition-colors duration-300">
+<body class="ah-on bg-slate-50 text-slate-800 dark:bg-black dark:text-slate-100 font-sans h-full flex flex-col overflow-hidden transition-colors duration-300">
 
     <!-- Screen-Wide Swipe Edge Glows -->
     <div class="swipe-overlay swipe-overlay-left fixed top-0 left-0 h-full w-[48vw] pointer-events-none opacity-0 z-35"></div>
@@ -83,47 +84,6 @@
         </div>
         
         <div class="flex items-center gap-2 sm:gap-4">
-            <!-- Expandable Sub-menu -->
-            <div id="nav-more-menu">
-                <!-- Reading Comprehension Button -->
-                <button onclick="goToPassageMode()" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors" title="Reading & Reasoning">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                    </svg>
-                </button>
-                <!-- Library Button -->
-                <button onclick="goToLibrary()" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors" title="Library">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M5 6h3v15H5zM9 3h4v18H9zM14 8l4 13M17 7l4 13M14 8l3-1M18 21l3-1"></path>
-                    </svg>
-                </button>
-                <!-- Memory Palace Switch Button -->
-                <button onclick="goToMemoryPalace()" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors" title="Memory Palace">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M3 10h18M3 7l9-4 9 4M4 10h1M4 21h1M9 10v11M15 10v11M20 10h1M20 21h1"></path>
-                    </svg>
-                </button>
-                <!-- Vocab Groups Button -->
-                <button onclick="goToVocabGroups()" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors" title="Vocab Groups">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path d="M3.5 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0"></path>
-                        <path d="M10.5 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0"></path>
-                    </svg>
-                </button>
-            </div>
-
-            <!-- More Options Toggle Button -->
-            <button onclick="toggleMoreNavMenu()" id="more-nav-btn" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors" title="More Options">
-                <svg class="w-5 h-5 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 12h.01M12 12h.01M19 12h.01"></path>
-                </svg>
-            </button>
-
-            <!-- Dashboard Button -->
-            <button onclick="toggleDashboardModal()" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors" title="Dashboard">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
-            </button>
-
             <button onclick="toggleDarkMode()" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors" title="Toggle Dark Mode">
                 <svg id="theme-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"></svg>
             </button>
@@ -146,144 +106,8 @@
         </div>
     </div>
 
-    <!-- Cloud Sync Enable Confirmation Modal -->
-    <div id="cloud-confirm-modal" onclick="cancelCloudSyncConfirm()" class="fixed inset-0 z-[60] hidden flex-col items-center justify-center bg-slate-900/50 backdrop-blur-sm transition-opacity p-4">
-        <div onclick="event.stopPropagation()" class="bg-white dark:bg-neutral-900 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200 dark:border-neutral-800 animate-in fade-in zoom-in-95 duration-200">
-            <!-- Header -->
-            <div class="p-6 border-b border-slate-200 dark:border-neutral-800 flex justify-between items-center">
-                <div class="flex items-center gap-2 text-primary-600 dark:text-primary-400">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path>
-                    </svg>
-                    <h3 class="text-lg font-bold text-slate-800 dark:text-slate-200">Enable Cloud Sync</h3>
-                </div>
-                <button onclick="cancelCloudSyncConfirm()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                </button>
-            </div>
-            
-            <!-- Content -->
-            <div class="p-6 space-y-4 text-sm text-slate-600 dark:text-slate-300">
-                <p class="font-medium text-slate-800 dark:text-slate-200">Enabling Cloud Sync links your local study progress to a secure online database. Here is what will happen:</p>
-                
-                <ul class="space-y-3 list-none pl-0">
-                    <li class="flex items-start gap-3">
-                        <div class="mt-0.5 w-5 h-5 flex-shrink-0 rounded-full bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
-                        </div>
-                        <span><strong>Data Merging:</strong> Your local progress (completed sets, starred cards) will merge with any data already in the cloud under your sync key (keeping the highest progress).</span>
-                    </li>
-                    <li class="flex items-start gap-3">
-                        <div class="mt-0.5 w-5 h-5 flex-shrink-0 rounded-full bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
-                        </div>
-                        <span><strong>Missed Words:</strong> Any words in your "Missed Words" list will be combined with the cloud list so you don't lose any practice history.</span>
-                    </li>
-                    <li class="flex items-start gap-3">
-                        <div class="mt-0.5 w-5 h-5 flex-shrink-0 rounded-full bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
-                        </div>
-                        <span><strong>Automatic Updates:</strong> Your progress will automatically sync in the background whenever you hide/close the app or exit study sessions.</span>
-                    </li>
-                </ul>
-            </div>
-
-            <!-- Key entry -->
-            <div class="px-6 pb-4 border-b border-slate-100 dark:border-neutral-800">
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Cloud Sync Key</label>
-                <div class="flex gap-2">
-                    <input type="text" id="cloud-confirm-key-input" class="w-full bg-slate-50 dark:bg-neutral-800 border border-slate-300 dark:border-neutral-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary-500 outline-none dark:text-white transition-colors font-mono" placeholder="Enter key or roll" />
-                    
-                    <button type="button" onpointerdown="event.preventDefault(); rollNewConfirmKey()" style="touch-action: manipulation;" class="p-2.5 bg-slate-100 dark:bg-neutral-800 border border-slate-300 dark:border-neutral-700 rounded-lg text-slate-600 dark:text-slate-400 transition-colors duration-150 flex items-center justify-center flex-shrink-0 hover:border-primary-500 dark:hover:border-primary-400 hover:text-primary-600 dark:hover:text-primary-400 hover:shadow-[0_0_14px_rgb(var(--primary-500)/0.45)] dark:hover:shadow-[0_0_14px_rgb(var(--primary-400)/0.45)]" title="Roll Random Key">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <rect x="3" y="3" width="18" height="18" rx="2" stroke-width="2"/>
-                            <path d="M12 12h.01M8 8h.01M16 16h.01M8 16h.01M16 8h.01" stroke-width="3" stroke-linecap="round"/>
-                        </svg>
-                    </button>
-                </div>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2">
-                    To link another device's progress, paste your existing key here. Otherwise, use the dice to roll a new unique key.
-                </p>
-            </div>
-
-            <!-- Error message container (hidden by default) -->
-            <div id="cloud-confirm-error" class="hidden px-6 pb-4 text-xs text-rose-600 dark:text-rose-400 font-medium mt-[10px]">
-                Failed to sync with cloud. Please check your internet connection.
-            </div>
-            
-            <!-- Actions -->
-            <div class="p-6 bg-slate-50 dark:bg-neutral-800/50 border-t border-slate-200 dark:border-neutral-800 flex justify-end gap-3">
-                <button id="cloud-confirm-cancel-btn" onclick="cancelCloudSyncConfirm()" class="px-4 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-lg transition-colors">
-                    Cancel
-                </button>
-                <button id="cloud-confirm-accept-btn" onclick="acceptCloudSyncConfirm()" class="flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-lg shadow-sm transition-colors">
-                    <span id="cloud-confirm-accept-text">Enable</span>
-                    <svg id="cloud-confirm-spinner" class="hidden animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                </button>
-            </div>
-        </div>
-    </div>
-
     <main style="padding-top: max(1.25rem, 2.5vh); padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right));" 
           class="flex-grow flex items-start justify-center w-full overflow-y-auto">
-                <div id="dashboard-screen" class="hidden w-full lg:w-[80vw] max-w-4xl bg-white dark:bg-neutral-900 rounded-2xl shadow-xl overflow-hidden border border-slate-100 dark:border-neutral-800 flex flex-col transition-colors duration-300 p-4 sm:p-5">
-            <div class="flex items-center gap-3 mb-4 shrink-0">
-                <button onclick="toggleDashboardModal()" class="p-1.5 -ml-1 rounded-full hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors" title="Back">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-                </button>
-                <h3 class="text-base sm:text-lg font-bold">Progress Dashboard</h3>
-            </div>
-            <div class="grid grid-cols-4 border border-slate-200 dark:border-neutral-800 rounded-xl mb-2 shrink-0 overflow-hidden bg-slate-200 dark:bg-neutral-800 gap-[1px]">
-                <div class="bg-slate-50 dark:bg-neutral-900/80 py-2 px-1 flex flex-col items-center justify-center">
-                    <span class="text-[8px] sm:text-[9px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-0.5">Total</span>
-                    <span id="dash-total" class="text-sm sm:text-base font-bold text-slate-800 dark:text-white leading-none">0</span>
-                </div>
-                <div class="bg-blue-50/50 dark:bg-blue-900/20 py-2 px-1 flex flex-col items-center justify-center">
-                    <span class="text-[8px] sm:text-[9px] text-blue-600 dark:text-blue-400 font-bold uppercase tracking-wider mb-0.5">Mastered</span>
-                    <span id="dash-mastered" class="text-sm sm:text-base font-bold text-blue-700 dark:text-blue-300">0</span>
-                </div>
-                <div class="bg-red-50/50 dark:bg-red-900/20 py-2 px-1 flex flex-col items-center justify-center">
-                    <span class="text-[8px] sm:text-[9px] text-red-600 dark:text-red-400 font-bold uppercase tracking-wider mb-0.5">Review</span>
-                    <span id="dash-review" class="text-sm sm:text-base font-bold text-red-700 dark:text-red-300">0</span>
-                </div>
-                <div class="bg-slate-50 dark:bg-neutral-900/80 py-2 px-1 flex flex-col items-center justify-center">
-                    <span class="text-[8px] sm:text-[9px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-0.5">Unseen</span>
-                    <span id="dash-notseen" class="text-sm sm:text-base font-bold text-slate-600 dark:text-slate-400">0</span>
-                </div>
-            </div>
-            <div class="grid grid-cols-2 gap-2 mb-3 shrink-0">
-                <div class="bg-orange-50 dark:bg-orange-900/20 py-2 px-2 rounded-xl border border-orange-100 dark:border-orange-800/30 flex flex-col items-center justify-center">
-                    <span class="text-[8px] sm:text-[9px] text-orange-600 dark:text-orange-400 font-bold uppercase tracking-wider flex items-center gap-0.5">
-                        <span>🔥</span> Streak
-                    </span>
-                    <span id="gamification-streak" class="text-sm sm:text-base font-bold text-orange-600 dark:text-orange-400">0</span>
-                </div>
-                <div class="bg-primary-50 dark:bg-primary-900/20 py-2 px-2 rounded-xl border border-primary-100 dark:border-primary-800/30 flex flex-col items-center justify-center">
-                    <span class="text-[8px] sm:text-[9px] text-primary-600 dark:text-primary-400 font-bold uppercase tracking-wider flex items-center gap-0.5">
-                        <span>🧠</span> Today
-                    </span>
-                    <span id="gamification-words" class="text-sm sm:text-base font-bold text-primary-600 dark:text-primary-400">0</span>
-                </div>
-            </div>
-
-            <div class="flex items-center justify-between mb-1 shrink-0">
-                <span class="text-[9px] sm:text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Categories</span>
-            </div>
-            <div id="set-progression-container" class="mb-2 flex-grow overflow-y-auto min-h-0 grid grid-cols-2 gap-2"></div>
-
-            <div class="shrink-0">
-                <div class="flex justify-between items-center mb-1.5">
-                    <span class="text-[9px] sm:text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Last Seen</span>
-                </div>
-                <div id="dash-last-seen" class="flex flex-wrap gap-2 pr-1">
-                    <span class="text-xs text-slate-400 italic">No words seen yet.</span>
-                </div>
-            </div>
-        </div>
-
         <div id="settings-screen" class="hidden w-full max-w-xl bg-white dark:bg-neutral-900 rounded-2xl shadow-xl overflow-hidden border border-slate-100 dark:border-neutral-800 flex flex-col transition-colors duration-300">
             <div class="flex items-center gap-3 p-4 sm:p-5 border-b border-slate-200 dark:border-neutral-800 shrink-0">
                 <button onclick="toggleSettings()" class="p-1.5 -ml-1 rounded-full hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors" title="Back">
@@ -292,31 +116,8 @@
                 <h3 class="text-base sm:text-lg font-bold">Settings</h3>
             </div>
             <div class="p-4 sm:p-5 space-y-5 overflow-y-auto">
-                <div>
-                    <label class="block text-sm font-semibold text-slate-600 dark:text-slate-400 mb-2">Word Display Case</label>
-                    <select id="setting-word-case" onchange="changeWordCase(this.value)" class="w-full bg-slate-50 dark:bg-neutral-800 border border-slate-300 dark:border-neutral-700 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 outline-none cursor-pointer dark:text-white">
-                        <option value="lowercase">Lowercase (e.g. abase)</option>
-                        <option value="capitalize">Capitalized (e.g. Abase)</option>
-                        <option value="uppercase">Uppercase (e.g. ABASE)</option>
-                    </select>
-                </div>
-                
                 <div class="flex items-center justify-between">
-                    <div class="flex flex-col">
-                        <span class="text-sm font-semibold text-slate-600 dark:text-slate-400">Auto-Show Sentences</span>
-                        <span class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Quiz and Flashcard modes only</span>
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer">
-                        <input type="checkbox" switch id="setting-auto-show-sentences" onchange="haptic(); toggleAutoShowSentences(this.checked)" class="sr-only peer">
-                        <div class="w-11 h-6 bg-slate-200 dark:bg-neutral-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-slate-300 dark:after:border-slate-600 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
-                    </label>
-                </div>
-
-                <div class="flex items-center justify-between">
-                    <div class="flex flex-col">
-                        <span class="text-sm font-semibold text-slate-600 dark:text-slate-400">Auto-Pronounce Words</span>
-                        <span class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Quiz, Flashcard, and Fill in the Blanks</span>
-                    </div>
+                    <span class="text-sm font-semibold text-slate-600 dark:text-slate-400">Auto-Pronounce Words</span>
                     <label class="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox" switch id="setting-auto-pronounce" onchange="haptic(); toggleAutoPronounce(this.checked)" class="sr-only peer">
                         <div class="w-11 h-6 bg-slate-200 dark:bg-neutral-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-slate-300 dark:after:border-slate-600 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
@@ -324,415 +125,156 @@
                 </div>
 
                 <hr class="border-slate-200 dark:border-neutral-800" />
-                
-                <div class="flex items-center justify-between">
-                    <div>
-                        <span class="text-sm font-semibold text-slate-600 dark:text-slate-400">Enable Cloud Sync</span>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Closing the webpage or PWA synces data.</p>
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
-                        <input type="checkbox" switch id="setting-enable-cloud" onchange="haptic(); toggleCloudSync(this.checked)" class="sr-only peer">
-                        <div class="w-11 h-6 bg-slate-200 dark:bg-neutral-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-slate-300 dark:after:border-slate-600 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
-                    </label>
-                </div>
 
-                <div id="cloud-key-container" class="hidden">
-                    <label class="block text-sm font-semibold text-slate-600 dark:text-slate-400 mb-2">Cloud Sync Key</label>
-                    <div class="flex items-center gap-2">
-                        <div id="setting-cloud-key" class="flex-1 min-w-0 bg-slate-100 dark:bg-neutral-800/50 border border-slate-300 dark:border-neutral-700 rounded-lg px-4 py-3 dark:text-white font-mono text-sm truncate">&nbsp;</div>
-                        <button data-haptic onclick="haptic(); copyCloudKey()" class="flex-shrink-0 p-3 rounded-lg border border-slate-300 dark:border-neutral-700 bg-slate-100 dark:bg-neutral-800/50 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-neutral-700 hover:text-primary-600 dark:hover:text-primary-400 transition-colors" title="Copy Key">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-                        </button>
-                    </div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Required only if you want to sync between multiple devices.</p>
-                </div>
-
-                <hr class="border-slate-200 dark:border-neutral-800" />
-                
-                <div class="mb-2 flex items-center justify-between">
-                    <label class="text-sm font-semibold text-slate-600 dark:text-slate-400">Color Palette</label>
-                    <div class="theme-toggle-track">
-                        <div id="theme-slider" class="theme-slider" style="left:4px;"></div>
-                        <button data-haptic class="theme-toggle-dot active" id="theme-btn-default" onclick="haptic(); changeTheme('default')" title="Turquoise">
-                            <div class="swatch bg-[#14b8a6]"></div>
-                        </button>
-                        <button data-haptic class="theme-toggle-dot" id="theme-btn-indigo" onclick="haptic(); changeTheme('indigo')" title="Indigo">
-                            <div class="swatch bg-[#6366f1]"></div>
-                        </button>
-                    </div>
-                </div>
-
-                <hr class="border-slate-200 dark:border-neutral-800" />
-                
-                <div class="flex flex-col gap-2">
-                    <button data-haptic onclick="haptic(); resetProgress()" class="w-full py-3 px-4 bg-rose-50 dark:bg-rose-900/30 border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 rounded-xl text-sm font-bold transition-colors shadow-sm focus:outline-none">
-                        Reset Progress
-                    </button>
-                    <button data-haptic onclick="haptic(); resetProgressLocal()" class="w-full py-2 px-4 text-xs font-semibold text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition-colors focus:outline-none bg-transparent border-0">
-                        Reset Progress Locally Only
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <div id="library-screen" class="hidden w-full max-w-4xl bg-white dark:bg-neutral-900 rounded-2xl shadow-xl overflow-hidden border border-slate-100 dark:border-neutral-800 flex flex-col transition-colors duration-300 p-6 sm:p-8">
-            <!-- Header with title & back button -->
-            <div class="flex items-center justify-between mb-6 border-b border-slate-100 dark:border-neutral-800 pb-4 shrink-0">
-                <div class="flex items-center gap-3">
-                    <button onclick="libraryBack()" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-500 dark:text-slate-400 transition-colors" title="Back">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-                    </button>
-                    <div>
-                        <h2 class="text-xl sm:text-2xl font-serif italic text-slate-800 dark:text-white font-bold leading-tight" id="library-title">Library</h2>
-                        <p class="text-xs sm:text-sm text-slate-400 dark:text-slate-500 font-sans" id="library-subtitle">Choose a category to browse</p>
-                    </div>
-                </div>
-                <div id="library-sub-actions" class="shrink-0 flex items-center pr-1"></div>
-            </div>
-
-            <!-- Screen Contents -->
-            <div id="library-content" class="flex-grow overflow-y-auto min-h-[300px]">
-                <!-- Injected dynamically -->
-            </div>
-        </div>
-
-        <div id="passage-screen" class="hidden w-full max-w-[96vw] md:h-[calc(100vh-6.5rem)] md:overflow-hidden bg-white dark:bg-neutral-900 rounded-2xl shadow-xl border border-slate-100 dark:border-neutral-800 flex flex-col transition-colors duration-300 p-4 sm:p-5 md:p-6">
-            <!-- Header with title & back button -->
-            <div class="flex items-center justify-between mb-4 border-b border-slate-100 dark:border-neutral-800 pb-4 shrink-0">
-                <div class="flex items-center gap-3">
-                    <button onclick="passageBack()" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-500 dark:text-slate-400 transition-colors" title="Back">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-                    </button>
-                    <div>
-                        <h2 id="passage-main-title" class="text-lg sm:text-2xl font-serif italic text-slate-800 dark:text-white font-bold leading-tight">Reading & Reasoning</h2>
-                        <p id="passage-subtitle" class="text-xs sm:text-sm text-slate-400 dark:text-slate-500 font-sans">GRE Reading Comprehension</p>
-                    </div>
-                </div>
-                <!-- Mini Stats / Reset Button -->
-                <div class="shrink-0 flex items-center gap-2">
-                    <button id="passage-reset-btn" onclick="resetPassageProgress()" class="hidden text-xs font-semibold text-rose-500 dark:text-rose-400 hover:text-rose-600 dark:hover:text-rose-300 transition-colors bg-rose-50 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/50 py-1.5 px-3 rounded-lg shadow-sm" title="Reset quiz progress">
-                        Reset Quiz
-                    </button>
-                </div>
-            </div>
-
-            <!-- Quiz Selector Overlay -->
-            <div id="passage-quiz-selector" class="hidden flex-grow flex flex-col items-center justify-center p-4 sm:p-6 w-full">
-                <div class="max-w-lg w-full space-y-5">
-                    <div class="text-center mb-6">
-                        <h3 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-white font-serif">Choose a Quiz</h3>
-                        <p class="text-sm text-slate-400 dark:text-slate-500 mt-1">Select a verbal reasoning quiz to practice</p>
-                    </div>
-
-                    <!-- Quiz 1 Card -->
-                    <button id="quiz-select-quiz1" onclick="selectQuiz('quiz1')" class="w-full text-left p-5 rounded-2xl border-2 border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/50 hover:border-primary-500 dark:hover:border-primary-400 hover:bg-primary-50/30 dark:hover:bg-primary-950/20 transition-all duration-200 group shadow-sm hover:shadow-md">
-                        <div class="flex items-start gap-4">
-                            <span class="text-3xl">📖</span>
-                            <div class="flex-grow">
-                                <h4 class="font-bold text-slate-800 dark:text-white text-base sm:text-lg group-hover:text-primary-700 dark:group-hover:text-primary-400 transition-colors">Quiz 1 — Reading Comprehension only</h4>
-                                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Long Passage & Paragraph Argument (Weaken/Strengthen, Evaluate Argument, Paradox, Assumption)</p>
-                                <p class="quiz-select-progress hidden text-xs font-semibold text-primary-600 dark:text-primary-400 mt-2 bg-primary-50 dark:bg-primary-950/30 px-2.5 py-1 rounded-lg inline-block"></p>
-                            </div>
-                            <svg class="w-5 h-5 text-slate-300 dark:text-neutral-600 group-hover:text-primary-500 dark:group-hover:text-primary-400 transition-colors mt-1 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-                        </div>
-                    </button>
-
-                    <!-- Quiz 2 Card (Formerly Quiz 3) -->
-                    <button id="quiz-select-quiz3" onclick="selectQuiz('quiz3')" class="w-full text-left p-5 rounded-2xl border-2 border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/50 hover:border-primary-500 dark:hover:border-primary-400 hover:bg-primary-50/30 dark:hover:bg-primary-950/20 transition-all duration-200 group shadow-sm hover:shadow-md">
-                        <div class="flex items-start gap-4">
-                            <span class="text-3xl">⚡</span>
-                            <div class="flex-grow">
-                                <h4 class="font-bold text-slate-800 dark:text-white text-base sm:text-lg group-hover:text-primary-700 dark:group-hover:text-primary-400 transition-colors">Quiz 2 — Sentence Completion & Equivalence</h4>
-                                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Text Completion (1, 2, 3 Blanks) & Sentence Equivalence</p>
-                                <p class="quiz-select-progress hidden text-xs font-semibold text-primary-600 dark:text-primary-400 mt-2 bg-primary-50 dark:bg-primary-950/30 px-2.5 py-1 rounded-lg inline-block"></p>
-                            </div>
-                            <svg class="w-5 h-5 text-slate-300 dark:text-neutral-600 group-hover:text-primary-500 dark:group-hover:text-primary-400 transition-colors mt-1 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-                        </div>
-                    </button>
-
-                    <!-- Quiz 3 Card (Formerly Quiz 2) -->
-                    <button id="quiz-select-quiz2" onclick="selectQuiz('quiz2')" class="w-full text-left p-5 rounded-2xl border-2 border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/50 hover:border-primary-500 dark:hover:border-primary-400 hover:bg-primary-50/30 dark:hover:bg-primary-950/20 transition-all duration-200 group shadow-sm hover:shadow-md">
-                        <div class="flex items-start gap-4">
-                            <span class="text-3xl">✍️</span>
-                            <div class="flex-grow">
-                                <h4 class="font-bold text-slate-800 dark:text-white text-base sm:text-lg group-hover:text-primary-700 dark:group-hover:text-primary-400 transition-colors">Quiz 3 — Full Verbal Reasoning</h4>
-                                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Text Completion, Sentence Equivalence, Reading Comprehension</p>
-                                <p class="quiz-select-progress hidden text-xs font-semibold text-primary-600 dark:text-primary-400 mt-2 bg-primary-50 dark:bg-primary-950/30 px-2.5 py-1 rounded-lg inline-block"></p>
-                            </div>
-                            <svg class="w-5 h-5 text-slate-300 dark:text-neutral-600 group-hover:text-primary-500 dark:group-hover:text-primary-400 transition-colors mt-1 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-                        </div>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Quiz Content Container (Active during testing / review) -->
-            <div id="passage-quiz-container" class="hidden flex-grow flex flex-col md:flex-row gap-6 md:overflow-hidden md:min-h-[400px]">
-                <!-- Left Pane: Passage or CR scenario -->
-                <div class="w-full md:w-1/2 flex flex-col bg-slate-50 dark:bg-neutral-900/20 border border-slate-200/60 dark:border-neutral-800 rounded-xl md:overflow-hidden md:h-full">
-                    <div class="bg-slate-100 dark:bg-neutral-800/60 px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-200/50 dark:border-neutral-800 flex justify-between items-center shrink-0">
-                        <span id="passage-pane-title">Reading Passage</span>
-                    </div>
-                    <div id="passage-scroll-container" class="flex-grow md:overflow-y-auto p-5 font-sans text-slate-700 dark:text-slate-300 leading-relaxed text-base sm:text-[17px] select-text">
-                        <!-- Passage text with spans injected dynamically -->
-                    </div>
-                </div>
-
-                <!-- Right Pane: Question stem, options, buttons, explanation -->
-                <div class="w-full md:w-1/2 flex flex-col md:h-full justify-between gap-4">
-                    <!-- Progress Tracker: Dots indicating correct / incorrect / current / remaining -->
-                    <div id="passage-progress-dots" class="flex items-center justify-between gap-1 border-b border-slate-100 dark:border-neutral-800 pb-3 shrink-0">
-                        <!-- Dots 1-12 generated dynamically -->
-                    </div>
-
-                    <!-- Question Container -->
-                    <div class="flex-grow md:overflow-y-auto pr-1">
-                        <div id="passage-question-card" class="space-y-4">
-                            <!-- Question Text -->
-                            <h3 id="passage-question-text" class="text-base sm:text-[17px] font-semibold text-slate-800 dark:text-white leading-snug">
-                                Loading question...
-                            </h3>
-                            
-                            <!-- Options Container -->
-                            <div id="passage-options-container" class="space-y-2">
-                                <!-- Dynamically generated buttons/checkboxes -->
-                            </div>
-                        </div>
-
-                        <!-- Feedback and Explanation Block -->
-                        <div id="passage-explanation-container" class="hidden mt-6 p-4 rounded-xl border transition-all duration-300">
-                            <div class="flex items-center gap-2 mb-3">
-                                <span id="passage-feedback-badge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
-                                    Correct
-                                </span>
-                            </div>
-                            <h4 class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Explanation</h4>
-                            <p id="passage-explanation-text" class="text-sm text-black dark:text-white leading-relaxed font-sans">
-                                Explanation content...
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Footer Action Buttons (Submit, Next) -->
-                    <div class="flex items-center justify-between border-t border-slate-100 dark:border-neutral-800 pt-4 pb-3 sm:pb-4 md:pb-0 shrink-0 gap-3">
-                        <button id="passage-prev-btn" onclick="passagePrevQuestion()" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-slate-50 dark:hover:bg-neutral-700 text-slate-700 dark:text-slate-300 text-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-                            Previous
-                        </button>
-                        <button id="passage-submit-btn" onclick="submitPassageAnswer()" class="flex-grow bg-primary-600 hover:bg-primary-700 dark:bg-primary-500 dark:hover:bg-primary-600 text-white font-bold py-2.5 px-6 rounded-xl transition-all shadow-sm disabled:bg-slate-200 disabled:dark:bg-neutral-800 disabled:text-slate-400 disabled:dark:text-slate-500 disabled:cursor-not-allowed text-sm">
-                            Submit Answer
-                        </button>
-                        <button id="passage-next-btn" onclick="passageNextQuestion()" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-slate-50 dark:hover:bg-neutral-700 text-slate-700 dark:text-slate-300 text-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-                            Next
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Quiz Results Screen (Visible when completed) -->
-            <div id="passage-results-container" class="hidden flex-grow flex flex-col items-center justify-start overflow-y-auto p-4 max-w-2xl mx-auto space-y-3.5 w-full">
-                <div class="text-center space-y-1.5 shrink-0">
-                    <div class="inline-flex p-3 rounded-full bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400 mb-1">
-                        <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                    </div>
-                    <h3 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-white font-serif">Quiz Completed!</h3>
-                    <p class="text-slate-500 dark:text-slate-400 text-xs">You have finished the Verbal Reasoning quiz.</p>
-                </div>
-
-                <!-- Score Card -->
-                <div class="w-full bg-slate-50 dark:bg-neutral-800/40 border border-slate-200/60 dark:border-neutral-800 rounded-2xl p-4 grid grid-cols-2 gap-4 text-center shrink-0">
-                    <div class="border-r border-slate-200 dark:border-neutral-700">
-                        <span class="text-xl sm:text-3xl font-black text-primary-600 dark:text-primary-400" id="passage-results-score">10/12</span>
-                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">Score</p>
-                    </div>
-                    <div>
-                        <span class="text-xl sm:text-3xl font-black text-primary-600 dark:text-primary-400" id="passage-results-pct">83%</span>
-                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">Accuracy</p>
-                    </div>
-                </div>
-
-                <!-- Question Review List -->
-                <div class="w-full space-y-2 max-h-[180px] sm:max-h-[220px] overflow-y-auto pr-1 flex-grow min-h-[120px]">
-                    <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Question Review</h4>
-                    <div id="passage-review-list" class="space-y-1.5">
-                        <!-- Questions 1-12 list injected here -->
-                    </div>
-                </div>
-
-                <button onclick="resetPassageProgress()" class="w-full bg-primary-600 hover:bg-primary-700 dark:bg-primary-500 dark:hover:bg-primary-600 text-white font-bold py-3 px-6 rounded-xl transition-all shadow-md text-sm shrink-0">
-                    Retry Quiz
+                <button data-haptic onclick="haptic(); resetProgress()" class="w-full py-3 px-4 bg-rose-50 dark:bg-rose-900/30 border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 rounded-xl text-sm font-bold transition-colors shadow-sm focus:outline-none">
+                    Reset Progress
                 </button>
             </div>
         </div>
 
-        <div id="setup-screen" class="w-full max-w-xl bg-white dark:bg-neutral-900 rounded-2xl shadow-xl overflow-hidden border border-slate-100 dark:border-neutral-800 fade-in flex flex-col transition-colors duration-300 p-6 md:p-8">
-                <div class="flex justify-between items-center mb-8">
-                    <h2 class="text-2xl sm:text-3xl font-serif italic text-slate-400/80 dark:text-slate-500/80 tracking-tight">Setup</h2>
-            		<button onclick="startReviewSession()" id="review-btn" class="hidden flex items-center gap-2 bg-rose-100 dark:bg-rose-900/30 hover:bg-rose-200 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-400 px-3 sm:px-4 py-2 rounded-lg font-medium transition-colors text-sm shadow-sm">
-                		<svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                		<span class="whitespace-nowrap"><span class="hidden sm:inline">Review </span>Missed (<span id="missed-count" class="font-bold">0</span>)</span>
-            		</button>
-                </div>
-                
-                <div class="space-y-6">
+        <div id="setup-screen" class="ah ah-home w-full fade-in">
+            <header class="ah-header">
+                <p id="ah-date" class="ah-eyebrow"></p>
+                <h1 id="ah-title" class="ah-large-title">Vocabulary</h1>
+                <div id="ah-streak" class="ah-streak hidden" aria-live="polite"></div>
+                <!-- Keyboard-accessible, visually hidden entry to the classic modes (long-pressing the title also opens it) -->
+                <button type="button" id="ah-modes-key" class="ah-sr" onclick="openPracticeSheet()">Open practice modes</button>
+            </header>
 
-                <div id="category-container" class="bg-slate-50 dark:bg-neutral-800/30 border border-slate-200 dark:border-neutral-800 rounded-xl overflow-hidden">
-                    <div id="category-summary" class="flex justify-between items-center cursor-pointer p-4 hover:bg-slate-100 dark:hover:bg-slate-700/50 transition-colors" onclick="toggleCategory()">
-                        <div>
-                            <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Selected Set</h3>
-                            <p id="category-summary-text" class="text-primary-600 dark:text-primary-400 font-bold text-lg sm:text-xl">Loading...</p>
-                        </div>
-                        <button class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none p-2 bg-white dark:bg-neutral-900 rounded-full shadow-sm border border-slate-200 dark:border-neutral-700">
-                            <svg id="category-chevron" class="w-5 h-5 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            <section class="ah-card ah-hero" aria-labelledby="ah-hero-title">
+                <p class="ah-eyebrow">Mastery</p>
+                <h2 id="ah-hero-title" class="ah-hero-title">Loading…</h2>
+                <div id="mastery-info" class="ah-stats" role="group" aria-label="Progress in this word set">
+                    <div class="ah-stat"><span id="mastery-info-mastered" class="ah-stat-num ah-good">0</span><span class="ah-stat-label">Mastered</span></div>
+                    <div class="ah-stat"><span id="mastery-info-learning" class="ah-stat-num">0</span><span class="ah-stat-label">Learning</span></div>
+                    <div class="ah-stat"><span id="mastery-info-due" class="ah-stat-num ah-accent">0</span><span class="ah-stat-label">Due</span></div>
+                    <div class="ah-stat"><span id="mastery-info-new" class="ah-stat-num">0</span><span class="ah-stat-label">New</span></div>
+                </div>
+                <p id="mastery-info-next" class="ah-footnote" aria-live="polite"></p>
+                <button id="launch-btn" type="button" onclick="startStandardSession()" disabled class="ah-btn ah-btn-primary ah-btn-block">Start</button>
+            </section>
+
+            <h3 class="ah-section-label">Word set</h3>
+            <div class="ah-group">
+                <label class="ah-row ah-row-select">
+                    <span class="ah-row-title">Category</span>
+                    <span class="ah-row-trailing">
+                        <select id="category-select" class="ah-select" aria-label="Category"></select>
+                        <svg class="ah-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+                    </span>
+                </label>
+                <div class="ah-row ah-row-select">
+                    <span class="ah-row-title">Set</span>
+                    <span class="ah-row-trailing">
+                        <button type="button" id="set-prev-btn" onclick="navigateSet(-1)" aria-label="Previous set" class="ah-icon-btn">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
                         </button>
-                    </div>
-                    
-                    <div id="category-details" class="hidden p-4 pt-0 space-y-4">
-                        <div class="pt-4 border-t border-slate-200 dark:border-neutral-700">
-                            <label class="block text-sm font-semibold text-slate-600 dark:text-slate-400 mb-2">Category</label>
-                            <select id="category-select" class="w-full bg-white dark:bg-neutral-900 border border-slate-300 dark:border-neutral-700 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 outline-none transition-all cursor-pointer dark:text-white shadow-sm"></select>
-                        </div>
-                        
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-600 dark:text-slate-400 mb-2">Set Selection</label>
-                            <div class="flex items-center gap-2">
-                                <button type="button" id="set-prev-btn" onclick="navigateSet(-1)" aria-label="Previous set" class="flex-shrink-0 p-3 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-neutral-800 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white dark:disabled:hover:bg-neutral-900 transition-colors shadow-sm">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
-                                </button>
-                                <select id="set-select" class="w-full bg-white dark:bg-neutral-900 border border-slate-300 dark:border-neutral-700 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 outline-none transition-all cursor-pointer dark:text-white shadow-sm"></select>
-                                <button type="button" id="set-next-btn" onclick="navigateSet(1)" aria-label="Next set" class="flex-shrink-0 p-3 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-neutral-800 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white dark:disabled:hover:bg-neutral-900 transition-colors shadow-sm">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="set-progress-container" class="mt-4 hidden opacity-0 transition-opacity duration-300">
-                    <div class="flex justify-between items-end mb-1.5">
-                        <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Set Progress</span>
-                        <span id="set-progress-pct" class="text-xs font-bold text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/40 px-2 py-0.5 rounded-md shadow-sm">0%</span>
-                    </div>
-                    <div class="w-full bg-slate-200 dark:bg-neutral-800 rounded-full h-2.5 overflow-hidden shadow-inner">
-                        <div id="set-progress-fill" class="bg-primary-500 h-2.5 rounded-full transition-all duration-300 ease-out" style="width: 0%"></div>
-                    </div>
-                    <p id="set-progress-status" class="text-xs font-medium text-slate-400 mt-2 text-right">0 / 0 words</p>
-                </div>
-
-                <div id="study-mode-container">
-                    <label class="block text-sm font-semibold text-slate-600 dark:text-slate-400 mb-2">Study Mode</label>
-                    <div id="study-mode-options" class="grid grid-cols-1 gap-2.5">
-                        <label class="cursor-pointer relative" title="Quiz">
-                            <input type="radio" name="mode" value="mcq" checked class="peer sr-only" onchange="localStorage.setItem('greStudyMode', this.value)">
-                            <div class="relative overflow-hidden h-full flex flex-row items-center justify-center px-4 py-3.5 border-2 border-slate-200 dark:border-neutral-700 rounded-xl peer-checked:bg-primary-50 dark:peer-checked:bg-primary-900/30 peer-checked:border-primary-600 dark:peer-checked:border-primary-400 peer-checked:text-primary-700 dark:peer-checked:text-primary-400 font-bold text-sm group gap-3">
-                                <svg class="absolute w-14 h-14 -right-2 -bottom-2 opacity-[0.07] dark:opacity-[0.15] group-hover:opacity-[0.15] dark:group-hover:opacity-[0.25] transition-opacity duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                                <svg class="w-5 h-5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                                <span class="relative z-10 text-center">Quiz</span>
-                            </div>
-                        </label>
-                        <label class="cursor-pointer relative" title="Flashcard">
-                            <input type="radio" name="mode" value="flashcard" class="peer sr-only" onchange="localStorage.setItem('greStudyMode', this.value)">
-                            <div class="relative overflow-hidden h-full flex flex-row items-center justify-center px-4 py-3.5 border-2 border-slate-200 dark:border-neutral-700 rounded-xl peer-checked:bg-primary-50 dark:peer-checked:bg-primary-900/30 peer-checked:border-primary-600 dark:peer-checked:border-primary-400 peer-checked:text-primary-700 dark:peer-checked:text-primary-400 font-bold text-sm group gap-3">
-                                <svg class="absolute w-14 h-14 -right-2 -bottom-2 opacity-[0.07] dark:opacity-[0.15] group-hover:opacity-[0.15] dark:group-hover:opacity-[0.25] transition-opacity duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
-                                <svg class="w-5 h-5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
-                                <span class="relative z-10 text-center">Flashcard</span>
-                            </div>
-                        </label>
-                        <label class="cursor-pointer relative" title="Match">
-                            <input type="radio" name="mode" value="matching" class="peer sr-only" onchange="localStorage.setItem('greStudyMode', this.value)">
-                            <div class="relative overflow-hidden h-full flex flex-row items-center justify-center px-4 py-3.5 border-2 border-slate-200 dark:border-neutral-700 rounded-xl peer-checked:bg-primary-50 dark:peer-checked:bg-primary-900/30 peer-checked:border-primary-600 dark:peer-checked:border-primary-400 peer-checked:text-primary-700 dark:peer-checked:text-primary-400 font-bold text-sm group gap-3">
-                                <svg class="absolute w-14 h-14 -right-2 -bottom-2 opacity-[0.07] dark:opacity-[0.15] group-hover:opacity-[0.15] dark:group-hover:opacity-[0.25] transition-opacity duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
-                                <svg class="w-5 h-5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
-                                <span class="relative z-10 text-center">Match</span>
-                            </div>
-                        </label>
-                        <label class="cursor-pointer relative" title="Fill in the Blanks">
-                            <input type="radio" name="mode" value="fillblanks" class="peer sr-only" onchange="localStorage.setItem('greStudyMode', this.value)">
-                            <div class="relative overflow-hidden h-full flex flex-row items-center justify-center px-4 py-3.5 border-2 border-slate-200 dark:border-neutral-700 rounded-xl peer-checked:bg-primary-50 dark:peer-checked:bg-primary-900/30 peer-checked:border-primary-600 dark:peer-checked:border-primary-400 peer-checked:text-primary-700 dark:peer-checked:text-primary-400 font-bold text-sm group gap-3">
-                                <svg class="absolute w-14 h-14 -right-2 -bottom-2 opacity-[0.07] dark:opacity-[0.15] group-hover:opacity-[0.15] dark:group-hover:opacity-[0.25] transition-opacity duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                                <svg class="w-5 h-5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                                <span class="relative z-10 text-center">Fill in the Blanks</span>
-                            </div>
-                        </label>
-                        <label class="cursor-pointer relative" title="Mastery">
-                            <input type="radio" name="mode" value="mastery" class="peer sr-only" onchange="localStorage.setItem('greStudyMode', this.value)">
-                            <div class="relative overflow-hidden h-full flex flex-row items-center justify-center px-4 py-3.5 border-2 border-slate-200 dark:border-neutral-700 rounded-xl peer-checked:bg-primary-50 dark:peer-checked:bg-primary-900/30 peer-checked:border-primary-600 dark:peer-checked:border-primary-400 peer-checked:text-primary-700 dark:peer-checked:text-primary-400 font-bold text-sm group gap-3">
-                                <svg class="absolute w-14 h-14 -right-2 -bottom-2 opacity-[0.07] dark:opacity-[0.15] group-hover:opacity-[0.15] dark:group-hover:opacity-[0.25] transition-opacity duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v18M5 4h11l-2 4 2 4H5"></path></svg>
-                                <svg class="w-5 h-5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v18M5 4h11l-2 4 2 4H5"></path></svg>
-                                <span class="relative z-10 text-center">Mastery</span>
-                            </div>
-                        </label>
-                    </div>
+                        <select id="set-select" class="ah-select" aria-label="Set"></select>
+                        <button type="button" id="set-next-btn" onclick="navigateSet(1)" aria-label="Next set" class="ah-icon-btn">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+                        </button>
+                    </span>
                 </div>
             </div>
-            
-            <div id="mastery-info" class="hidden mt-5 rounded-xl border border-slate-200 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-800/40 p-4">
-                <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Mastery progress &middot; this selection</p>
-                <div class="grid grid-cols-4 gap-2 text-center">
-                    <div><div id="mastery-info-mastered" class="text-lg font-bold text-emerald-600 dark:text-emerald-400">0</div><div class="text-[10px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500">Mastered</div></div>
-                    <div><div id="mastery-info-learning" class="text-lg font-bold text-slate-800 dark:text-white">0</div><div class="text-[10px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500">Learning</div></div>
-                    <div><div id="mastery-info-due" class="text-lg font-bold text-primary-600 dark:text-primary-400">0</div><div class="text-[10px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500">Due</div></div>
-                    <div><div id="mastery-info-new" class="text-lg font-bold text-slate-800 dark:text-white">0</div><div class="text-[10px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500">New</div></div>
-                </div>
-                <p id="mastery-info-next" class="text-xs text-slate-400 dark:text-slate-500 mt-3 text-center empty:hidden"></p>
-                <p class="text-xs text-slate-400 dark:text-slate-500 mt-2 text-center">A word is mastered only after correct answers on separate days, in harder and harder formats.</p>
+            <p id="ah-set-note" class="ah-footnote ah-footnote-left"></p>
+
+            <div id="ah-review-group" class="ah-group hidden">
+                <button type="button" id="review-btn" onclick="startReviewSession()" class="ah-row ah-row-button">
+                    <span class="ah-row-title">Review missed words</span>
+                    <span class="ah-row-trailing"><span id="missed-count" class="ah-badge">0</span>
+                        <svg class="ah-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
+                </button>
             </div>
 
-            <button id="launch-btn" onclick="startStandardSession()" disabled class="w-full bg-primary-600 hover:bg-primary-700 disabled:bg-slate-300 disabled:dark:bg-neutral-800 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl shadow-md transform transition-all focus:outline-none focus:ring-4 focus:ring-primary-300 mt-8 mb-2">
-                Begin
-            </button>
+            <!-- The classic modes keep their original radios (the old session code reads them); the sheet drives them. -->
+            <div class="hidden" aria-hidden="true">
+                <input type="radio" name="mode" value="mcq" checked>
+                <input type="radio" name="mode" value="flashcard">
+                <input type="radio" name="mode" value="matching">
+                <input type="radio" name="mode" value="fillblanks">
+            </div>
         </div>
 
-        <div id="mastery-screen" class="hidden w-full max-w-2xl flex-col items-stretch fade-in pb-16">
-            <div class="flex items-end justify-between mt-3 mb-2 px-1">
-                <div class="min-w-0">
-                    <p id="mastery-subtitle" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate"></p>
-                    <p id="mastery-counter" class="text-sm font-semibold text-slate-600 dark:text-slate-300"></p>
+        <div id="practice-sheet" class="ah ah-sheet-root hidden" role="dialog" aria-modal="true" aria-labelledby="practice-sheet-title">
+            <div class="ah-scrim" onclick="closePracticeSheet()"></div>
+            <div class="ah-sheet" id="practice-sheet-panel" tabindex="-1">
+                <div class="ah-grabber" aria-hidden="true"></div>
+                <div class="ah-sheet-head">
+                    <h2 id="practice-sheet-title" class="ah-sheet-title">Practice Modes</h2>
+                    <button type="button" class="ah-btn ah-btn-text" onclick="closePracticeSheet()">Done</button>
                 </div>
-                <div id="mastery-pips" class="flex gap-1.5 pb-1"></div>
+                <p class="ah-footnote ah-footnote-left">Classic one-pass modes for the selected set. They keep their own progress and never change Mastery levels.</p>
+                <div class="ah-group">
+                    <button type="button" class="ah-row ah-row-button" onclick="launchPracticeMode('mcq')">
+                        <span class="ah-row-icon" style="--c:#0a84ff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.1 9a3 3 0 015.8 1c0 2-3 2.5-3 4M12 17.5h.01"/><circle cx="12" cy="12" r="9"/></svg></span>
+                        <span class="ah-row-title">Quiz</span><svg class="ah-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+                    </button>
+                    <button type="button" class="ah-row ah-row-button" onclick="launchPracticeMode('flashcard')">
+                        <span class="ah-row-icon" style="--c:#ff9f0a"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 3h10"/></svg></span>
+                        <span class="ah-row-title">Flashcards</span><svg class="ah-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+                    </button>
+                    <button type="button" class="ah-row ah-row-button" onclick="launchPracticeMode('matching')">
+                        <span class="ah-row-icon" style="--c:#bf5af2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></span>
+                        <span class="ah-row-title">Match</span><svg class="ah-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+                    </button>
+                    <button type="button" class="ah-row ah-row-button" onclick="launchPracticeMode('fillblanks')">
+                        <span class="ah-row-icon" style="--c:#30b0c7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg></span>
+                        <span class="ah-row-title">Fill in the Blanks</span><svg class="ah-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+                    </button>
+                </div>
             </div>
-            <div class="w-full bg-slate-200 dark:bg-neutral-800 rounded-full h-1.5 overflow-hidden mb-4">
-                <div id="mastery-progress-fill" class="bg-primary-500 h-1.5 rounded-full transition-all duration-300 ease-out" style="width: 0%"></div>
-            </div>
+        </div>
 
-            <div id="mastery-play">
-                <div class="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-3xl shadow-xl p-6 sm:p-8 text-center">
-                    <div class="flex items-center justify-between mb-5">
-                        <span id="mastery-format-label" class="text-[11px] font-bold uppercase tracking-wider text-primary-600 dark:text-primary-400"></span>
-                        <button onclick="masterySpeakCurrent()" class="p-2 -m-2 rounded-full hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-400 dark:text-slate-500 hover:text-primary-600 dark:hover:text-primary-400 transition-colors focus:outline-none" title="Pronounce word">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+        <div id="mastery-screen" class="ah ah-session hidden w-full flex-col items-stretch fade-in">
+            <div class="ah-session-bar">
+                <button type="button" class="ah-btn ah-btn-text ah-back" onclick="exitMasterySession()" aria-label="End session">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Done
+                </button>
+                <div class="ah-session-mid">
+                    <p id="mastery-subtitle" class="ah-session-title"></p>
+                    <p id="mastery-counter" class="ah-session-sub" aria-live="polite"></p>
+                </div>
+                <div id="mastery-pips" class="ah-pips" role="img" aria-label="Word level"></div>
+            </div>
+            <div class="ah-progress" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="100"><div id="mastery-progress-fill" class="ah-progress-fill" style="width:0%"></div></div>
+
+            <div id="mastery-play" class="ah-play">
+                <div class="ah-card ah-question">
+                    <div class="ah-question-head">
+                        <span id="mastery-format-label" class="ah-eyebrow"></span>
+                        <button type="button" id="mastery-speak" onclick="masterySpeakCurrent()" class="ah-icon-btn" title="Pronounce word" aria-label="Pronounce word">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg>
                         </button>
                     </div>
-                    <p id="mastery-prompt-type" class="italic text-slate-400 dark:text-slate-500 text-sm mb-2 empty:hidden"></p>
-                    <div id="mastery-prompt"></div>
+                    <p id="mastery-prompt-type" class="ah-pos"></p>
+                    <div id="mastery-prompt" class="ah-prompt"></div>
                 </div>
 
-                <div id="mastery-options" class="grid grid-cols-1 gap-2.5 mt-4"></div>
+                <div id="mastery-options" class="ah-group ah-options" role="group" aria-label="Answers"></div>
 
-                <div id="mastery-typed" class="hidden mt-4">
-                    <p id="mastery-hint" class="hidden text-center font-mono tracking-widest text-xl text-slate-500 dark:text-slate-400 mb-3"></p>
-                    <div class="flex gap-2">
-                        <input id="mastery-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type the word"
-                               class="flex-1 min-w-0 bg-white dark:bg-neutral-900 border-2 border-slate-200 dark:border-neutral-700 focus:border-primary-500 dark:focus:border-primary-400 rounded-xl px-4 py-3 text-lg text-slate-800 dark:text-white focus:outline-none transition-colors">
-                        <button id="mastery-check" onclick="masterySubmitTyped()" class="shrink-0 bg-primary-600 hover:bg-primary-700 disabled:bg-slate-300 disabled:dark:bg-neutral-800 text-white font-bold px-6 rounded-xl shadow-md transition-all focus:outline-none focus:ring-4 focus:ring-primary-300">Check</button>
+                <div id="mastery-typed" class="hidden ah-typed">
+                    <p id="mastery-hint" class="hidden ah-hint"></p>
+                    <div class="ah-typed-row">
+                        <input id="mastery-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type the word" aria-label="Your answer" class="ah-input">
+                        <button id="mastery-check" type="button" onclick="masterySubmitTyped()" class="ah-btn ah-btn-primary">Check</button>
                     </div>
                 </div>
 
-                <button id="mastery-skip" onclick="masteryDontKnow()" class="mt-3 mx-auto block text-sm font-semibold text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition-colors focus:outline-none px-3 py-2">I don't know</button>
+                <button id="mastery-skip" type="button" onclick="masteryDontKnow()" class="ah-btn ah-btn-text ah-skip">I don’t know</button>
 
-                <div id="mastery-feedback" class="hidden mt-4">
-                    <div id="mastery-fb-box">
-                        <p id="mastery-fb-verdict"></p>
-                        <p class="mt-2"><span id="mastery-fb-word" class="font-serif text-2xl font-bold text-slate-800 dark:text-white"></span> <span id="mastery-fb-type" class="italic text-slate-400 dark:text-slate-500 text-sm"></span></p>
-                        <p id="mastery-fb-def" class="mt-1 text-slate-700 dark:text-slate-200"></p>
-                        <p id="mastery-fb-example" class="mt-2 text-sm italic text-slate-500 dark:text-slate-400"></p>
-                        <p id="mastery-fb-level" class="mt-3 text-xs font-semibold text-slate-500 dark:text-slate-400"></p>
+                <div id="mastery-feedback" class="hidden ah-feedback" aria-live="polite">
+                    <div id="mastery-fb-box" class="ah-fb-box">
+                        <p id="mastery-fb-verdict" class="ah-fb-verdict"></p>
+                        <p class="ah-fb-line"><span id="mastery-fb-word" class="ah-fb-word"></span> <span id="mastery-fb-type" class="ah-pos"></span></p>
+                        <p id="mastery-fb-def" class="ah-fb-def"></p>
+                        <p id="mastery-fb-example" class="ah-fb-example"></p>
+                        <p id="mastery-fb-level" class="ah-fb-level"></p>
                     </div>
-                    <button onclick="masteryNext()" class="w-full mt-3 bg-primary-600 hover:bg-primary-700 text-white font-bold py-4 px-6 rounded-xl shadow-md transition-all focus:outline-none focus:ring-4 focus:ring-primary-300">Continue</button>
+                    <button type="button" onclick="masteryNext()" class="ah-btn ah-btn-primary ah-btn-block">Continue</button>
                 </div>
             </div>
 
-            <div id="mastery-summary" class="hidden mt-4 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-3xl shadow-xl p-6 sm:p-8"></div>
+            <div id="mastery-summary" class="hidden ah-card ah-summary"></div>
         </div>
 
         <div id="study-screen" class="hidden w-full max-w-4xl flex-col items-center fade-in pb-24 h-full relative">

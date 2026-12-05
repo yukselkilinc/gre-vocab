@@ -262,7 +262,7 @@
 // setSelect, _navStack, _showScreen, safeLocalStorageGetJSON,
 // recordWordGameStatus, addToLastSeen, getInflectedWordInfo,
 // applySuffixToWord, formatWordBySetting, showToast, haptic,
-// updateDashboard, pushToCloud, hasUnsavedChanges, mode.
+// mode.
 // ---------------------------------------------------------
 let masterySession = null;
 let _masteryFlat = null;
@@ -294,7 +294,6 @@ function masterySaveRec(key, rec) {
         console.error('Could not save mastery progress:', err);
         showToast('Could not save progress (storage full?)', 'error');
     }
-    hasUnsavedChanges = true;
 }
 
 function masteryShuffle(arr) {
@@ -460,14 +459,19 @@ function masteryRenderQuestion(q) {
 
     masteryEl('mastery-format-label').textContent = MASTERY_FORMAT_LABELS[q.fmt];
 
+    // The speaker only exists on cards that already show the word; on meaning/sentence cards it would give the answer away.
+    const speakBtn = masteryEl('mastery-speak');
+    if (speakBtn) speakBtn.classList.toggle('hidden', q.fmt !== 'def');
+    if (q.fmt === 'def' && localStorage.getItem('greAutoPronounce') === 'true') masterySpeak(q.w.word);
+
     // level pips
     const pips = masteryEl('mastery-pips');
     pips.innerHTML = '';
     for (let i = 1; i <= 5; i++) {
-        pips.appendChild(masteryH('span',
-            'w-2.5 h-2.5 rounded-full ' + (i <= q.lvl ? 'bg-primary-500 dark:bg-primary-400' : 'bg-slate-200 dark:bg-neutral-700')));
+        pips.appendChild(masteryH('span', 'ah-pip' + (i <= q.lvl ? ' on' : '')));
     }
     pips.title = 'Level ' + q.lvl + ' · ' + MASTERY_LEVEL_NAMES[q.lvl];
+    pips.setAttribute('aria-label', 'Level ' + q.lvl + ' of 5, ' + MASTERY_LEVEL_NAMES[q.lvl]);
 
     // prompt
     const typeEl = masteryEl('mastery-prompt-type');
@@ -476,15 +480,15 @@ function masteryRenderQuestion(q) {
     typeEl.textContent = q.w.type || '';
 
     if (q.fmt === 'def') {
-        promptEl.className = 'font-serif text-3xl sm:text-5xl font-bold text-slate-800 dark:text-white tracking-tight break-words';
+        promptEl.className = 'ah-prompt ah-prompt-word';
         promptEl.textContent = formatWordBySetting(q.w.word);
     } else if (q.fmt === 'word' || (!q.cloze && (q.fmt === 'typeHint' || q.fmt === 'type'))) {
-        promptEl.className = 'font-serif text-lg sm:text-2xl font-medium text-slate-800 dark:text-white leading-relaxed';
+        promptEl.className = 'ah-prompt ah-prompt-text';
         promptEl.textContent = q.w.def;
     } else {
-        promptEl.className = 'font-serif text-lg sm:text-xl text-slate-700 dark:text-neutral-200 leading-relaxed';
+        promptEl.className = 'ah-prompt ah-prompt-text';
         promptEl.appendChild(document.createTextNode(q.cloze.before));
-        const blank = masteryH('span', 'inline-block min-w-[5.5rem] mx-1 border-b-2 border-primary-500 text-primary-600 dark:text-primary-400 font-bold align-baseline', ' ');
+        const blank = masteryH('span', 'ah-blank', ' ');
         blank.id = 'mastery-blank';
         promptEl.appendChild(blank);
         promptEl.appendChild(document.createTextNode(q.cloze.after));
@@ -497,10 +501,11 @@ function masteryRenderQuestion(q) {
         typedEl.classList.add('hidden');
         optsEl.classList.remove('hidden');
         q.options.forEach((opt, i) => {
-            const btn = masteryH('button',
-                'mastery-opt select-none text-left bg-white dark:bg-neutral-900 border-2 border-slate-200 dark:border-neutral-800 p-3.5 sm:p-4 rounded-xl text-slate-700 dark:text-slate-200 hover:border-primary-400 dark:hover:border-primary-500 hover:bg-primary-50 dark:hover:bg-neutral-800 focus:outline-none transition-all font-medium leading-relaxed shadow-sm flex gap-3 items-start');
-            btn.appendChild(masteryH('span', 'shrink-0 text-xs font-bold text-slate-400 dark:text-slate-500 mt-1', String(i + 1)));
-            btn.appendChild(masteryH('span', q.fmt === 'def' ? 'text-[15px] sm:text-base' : 'text-base sm:text-lg font-semibold', opt.text));
+            const btn = masteryH('button', 'mastery-opt ah-row ah-row-button ah-opt');
+            btn.type = 'button';
+            btn.appendChild(masteryH('span', 'ah-opt-key', String(i + 1)));
+            btn.appendChild(masteryH('span', 'ah-opt-text' + (q.fmt === 'def' ? '' : ' ah-opt-word'), opt.text));
+            btn.appendChild(masteryH('span', 'ah-opt-mark'));
             btn.onclick = () => masteryChoose(i);
             optsEl.appendChild(btn);
         });
@@ -589,16 +594,16 @@ function masteryShowFeedback(q, res, correct, extra, now) {
     // lock the question
     document.querySelectorAll('#mastery-options .mastery-opt').forEach((btn, i) => {
         btn.disabled = true;
-        btn.classList.remove('hover:border-primary-400', 'dark:hover:border-primary-500', 'hover:bg-primary-50', 'dark:hover:bg-neutral-800');
         const opt = q.options[i];
+        const mark = btn.querySelector('.ah-opt-mark');
         if (opt.correct) {
-            btn.classList.remove('border-slate-200', 'dark:border-neutral-800');
-            btn.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-900/30');
+            btn.classList.add('is-correct');
+            if (mark) mark.textContent = '✓';
         } else if (extra.chosen === i) {
-            btn.classList.remove('border-slate-200', 'dark:border-neutral-800');
-            btn.classList.add('border-red-500', 'bg-red-50', 'dark:bg-red-900/30');
+            btn.classList.add('is-wrong');
+            if (mark) mark.textContent = '✗';
         } else {
-            btn.classList.add('opacity-40');
+            btn.classList.add('is-dim');
         }
     });
     masteryEl('mastery-input').disabled = true;
@@ -609,21 +614,19 @@ function masteryShowFeedback(q, res, correct, extra, now) {
     const blank = masteryEl('mastery-blank');
     if (blank && q.cloze) {
         blank.textContent = formatWordBySetting(q.cloze.answer);
-        blank.classList.remove('min-w-[5.5rem]');
+        blank.classList.add('filled');
     }
 
     const box = masteryEl('mastery-fb-box');
-    box.className = 'rounded-xl border-2 p-4 sm:p-5 text-left ' + (correct
-        ? 'border-emerald-300 dark:border-emerald-800/60 bg-emerald-50/60 dark:bg-emerald-900/20'
-        : 'border-rose-300 dark:border-rose-800/60 bg-rose-50/60 dark:bg-rose-900/20');
+    box.className = 'ah-fb-box ' + (correct ? 'is-correct' : 'is-wrong');
 
     const verdict = masteryEl('mastery-fb-verdict');
-    verdict.className = 'text-xs font-bold uppercase tracking-wider ' + (correct ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400');
-    if (extra.skipped) verdict.textContent = 'Skipped';
-    else if (correct && extra.typo) verdict.textContent = 'Correct · check the spelling: ' + extra.spelled;
-    else if (correct) verdict.textContent = 'Correct';
-    else if (extra.typed) verdict.textContent = 'Not quite · you typed “' + extra.typed + '”';
-    else verdict.textContent = 'Not quite';
+    verdict.className = 'ah-fb-verdict';
+    if (extra.skipped) verdict.textContent = '✗ Skipped';
+    else if (correct && extra.typo) verdict.textContent = '✓ Correct · check the spelling: ' + extra.spelled;
+    else if (correct) verdict.textContent = '✓ Correct';
+    else if (extra.typed) verdict.textContent = '✗ Not quite · you typed “' + extra.typed + '”';
+    else verdict.textContent = '✗ Not quite';
 
     masteryEl('mastery-fb-word').textContent = formatWordBySetting(q.w.word);
     masteryEl('mastery-fb-type').textContent = q.w.type || '';
@@ -636,7 +639,7 @@ function masteryShowFeedback(q, res, correct, extra, now) {
         const m = getInflectedWordInfo(q.w.word, sentence);
         if (m) {
             exEl.appendChild(document.createTextNode(sentence.slice(0, m.index)));
-            exEl.appendChild(masteryH('strong', 'not-italic font-bold text-primary-600 dark:text-primary-400', sentence.slice(m.index, m.index + m.length)));
+            exEl.appendChild(masteryH('strong', 'ah-em', sentence.slice(m.index, m.index + m.length)));
             exEl.appendChild(document.createTextNode(sentence.slice(m.index + m.length)));
         } else {
             exEl.textContent = sentence;
@@ -652,7 +655,6 @@ function masteryShowFeedback(q, res, correct, extra, now) {
     fb.classList.remove('hidden');
     setTimeout(() => fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30);
 
-    if (localStorage.getItem('greAutoPronounce') === 'true') masterySpeak(q.w.word);
 }
 
 function masterySpeak(word) {
@@ -666,7 +668,7 @@ function masterySpeak(word) {
 }
 
 function masterySpeakCurrent() {
-    if (masterySession && masterySession.q) masterySpeak(masterySession.q.w.word);
+    if (masterySession && masterySession.q && masterySession.q.fmt === 'def') masterySpeak(masterySession.q.w.word);
 }
 
 // ---- summary / idle screen ----
@@ -685,56 +687,56 @@ function masteryShowSummary(idle, recs, words, now) {
     const t = Date.now();
     const st = MasteryCore.setStats(selection.words, dbNow, t);
 
-    box.appendChild(masteryH('p', 'text-center font-serif text-2xl sm:text-3xl font-bold text-emerald-600 dark:text-emerald-400 mb-1',
-        idle ? 'You’re all caught up' : 'Session complete'));
+    box.appendChild(masteryH('h2', 'ah-sum-title', idle ? 'You’re all caught up' : 'Session complete'));
 
     if (!idle) {
         const s = S.stats;
         const acc = s.answered ? Math.round((s.correct / s.answered) * 100) : 0;
-        box.appendChild(masteryH('p', 'text-center text-sm text-slate-500 dark:text-slate-400 mb-5',
-            s.answered + ' answers · ' + acc + '% correct'));
+        box.appendChild(masteryH('p', 'ah-footnote', s.answered + ' answers · ' + acc + '% correct'));
 
-        const grid = masteryH('div', 'grid grid-cols-3 gap-3 mb-5');
+        const grid = masteryH('div', 'ah-stats ah-stats-3');
         [['Moved up', s.promoted.size], ['Newly mastered', s.mastered.size], ['Missed', s.missed.size]].forEach(pair => {
-            const cell = masteryH('div', 'rounded-xl bg-slate-50 dark:bg-neutral-800/50 border border-slate-200 dark:border-neutral-800 p-3 text-center');
-            cell.appendChild(masteryH('div', 'text-2xl font-bold text-slate-800 dark:text-white', String(pair[1])));
-            cell.appendChild(masteryH('div', 'text-[11px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500', pair[0]));
+            const cell = masteryH('div', 'ah-stat');
+            cell.appendChild(masteryH('span', 'ah-stat-num', String(pair[1])));
+            cell.appendChild(masteryH('span', 'ah-stat-label', pair[0]));
             grid.appendChild(cell);
         });
         box.appendChild(grid);
 
         if (s.missed.size) {
-            box.appendChild(masteryH('p', 'text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2', 'Words to watch'));
-            const list = masteryH('div', 'flex flex-col gap-2 mb-5 max-h-48 overflow-y-auto');
+            box.appendChild(masteryH('h3', 'ah-section-label', 'Words to watch'));
+            const list = masteryH('div', 'ah-group ah-watch');
             Array.from(s.missed.values()).forEach(w => {
-                const row = masteryH('div', 'rounded-lg border border-rose-200 dark:border-rose-800/40 bg-rose-50/60 dark:bg-rose-900/20 px-3 py-2 text-left');
-                row.appendChild(masteryH('span', 'font-semibold text-slate-800 dark:text-white', formatWordBySetting(w.word)));
-                row.appendChild(masteryH('span', 'text-slate-500 dark:text-slate-400 text-sm', ' — ' + w.def));
+                const row = masteryH('div', 'ah-row ah-row-static');
+                const txt = masteryH('span', 'ah-watch-text');
+                txt.appendChild(masteryH('strong', 'ah-watch-word', formatWordBySetting(w.word)));
+                txt.appendChild(masteryH('span', 'ah-watch-def', w.def));
+                row.appendChild(txt);
                 list.appendChild(row);
             });
             box.appendChild(list);
         }
     }
 
-    const line = masteryH('p', 'text-center text-sm text-slate-500 dark:text-slate-400 mb-5');
+    const line = masteryH('p', 'ah-footnote');
     let text = st.mastered + ' of ' + st.total + ' mastered in this selection';
     if (st.nextDue !== null) text += ' · next review in ' + MasteryCore.formatWait(st.nextDue - t);
     line.textContent = text;
     box.appendChild(line);
 
-    const actions = masteryH('div', 'flex flex-col sm:flex-row gap-3');
-    const more = (st.due > 0 || st.fresh > 0);
+    const actions = masteryH('div', 'ah-actions');
+    const more = !idle && (st.due > 0 || st.fresh > 0);
     if (more) {
-        const again = masteryH('button', 'flex-1 bg-primary-600 hover:bg-primary-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-md transition-all', idle ? 'Study anyway' : 'Keep going');
+        const again = masteryH('button', 'ah-btn ah-btn-primary ah-btn-block', 'Keep going');
+        again.type = 'button';
         again.onclick = () => startMasterySession();
         actions.appendChild(again);
     }
-    const done = masteryH('button', 'flex-1 border-2 border-slate-200 dark:border-neutral-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-neutral-800 font-bold py-3.5 px-6 rounded-xl transition-all', 'Back to setup');
+    const done = masteryH('button', 'ah-btn ah-btn-secondary ah-btn-block', 'Done');
+    done.type = 'button';
     done.onclick = () => exitMasterySession();
     actions.appendChild(done);
     box.appendChild(actions);
-
-    pushToCloud();
 }
 
 function exitMasterySession() {
@@ -742,9 +744,7 @@ function exitMasterySession() {
     masterySession = null;
     _navStack = ['setup-screen'];
     _showScreen('setup-screen');
-    updateDashboard();
     updateMasteryInfo();
-    pushToCloud();
 }
 
 // Called by the reset-progress handlers so a stale session can't write old data back.
@@ -758,30 +758,39 @@ function masteryAfterReset() {
     updateMasteryInfo();
 }
 
-// ---- setup screen info box ----
+// ---- home screen (hero card + word-set stats) ----
 function updateMasteryInfo() {
+    const hero = masteryEl('ah-hero-title');
     const box = masteryEl('mastery-info');
-    if (!box) return;
-    const radio = document.querySelector('input[name="mode"]:checked');
-    if (!radio || radio.value !== 'mastery') { box.classList.add('hidden'); return; }
-    if (!catSelect.value) { box.classList.add('hidden'); return; }
+    if (!box || typeof catSelect === 'undefined' || !catSelect.value) return;
 
     const sel = masteryCollectWords();
     const st = MasteryCore.setStats(sel.words, masteryLoadDB(), Date.now());
-    masteryEl('mastery-info-mastered').textContent = st.mastered + ' / ' + st.total;
+    masteryEl('mastery-info-mastered').textContent = st.mastered;
     masteryEl('mastery-info-learning').textContent = st.learning;
     masteryEl('mastery-info-due').textContent = st.due;
     masteryEl('mastery-info-new').textContent = st.fresh;
+
+    const nothing = (st.due === 0 && st.fresh === 0);
+    if (hero) {
+        hero.textContent = nothing ? 'All caught up'
+            : (st.due > 0 ? st.due + (st.due === 1 ? ' word is due' : ' words are due')
+                          : 'Ready to learn ' + Math.min(10, st.fresh) + ' new');
+    }
     masteryEl('mastery-info-next').textContent = (st.due === 0 && st.nextDue !== null)
         ? 'Next review in ' + MasteryCore.formatWait(st.nextDue - Date.now()) + '.'
-        : '';
-    box.classList.remove('hidden');
+        : (st.due > 0 && st.fresh > 0 ? 'Plus new words, ten at a time.' : '');
+    const btn = masteryEl('launch-btn');
+    if (btn) {
+        btn.classList.toggle('hidden', nothing);   // nothing to study right now: the card says so instead
+        if (!nothing) btn.textContent = (st.mastered + st.learning > 0 ? 'Continue' : 'Start');
+    }
 }
 
 if (typeof document !== 'undefined') {
     document.addEventListener('change', e => {
         const t = e.target;
-        if (t && (t.name === 'mode' || t.id === 'category-select' || t.id === 'set-select')) setTimeout(updateMasteryInfo, 0);
+        if (t && (t.id === 'category-select' || t.id === 'set-select')) setTimeout(updateMasteryInfo, 0);
     });
     document.addEventListener('click', e => {
         if (e.target && e.target.closest && e.target.closest('#set-prev-btn, #set-next-btn')) setTimeout(updateMasteryInfo, 0);
