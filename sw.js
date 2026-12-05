@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gre-vocab-v4';
+const CACHE_NAME = 'gre-vocab-v5';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

@@ -49,6 +49,9 @@
         return String(w.word).trim().toLowerCase() + '|' + String(w.type || '').trim().toLowerCase();
     }
 
+    // Typing with and without the hint feel the same, so they count as one kind of question.
+    function kindOf(fmt) { return fmt === 'typeHint' || fmt === 'type' ? 'typed' : fmt; }
+
     function formatFor(level) {
         return FORMATS[Math.max(0, Math.min(level, FORMATS.length - 1))];
     }
@@ -117,11 +120,11 @@
             } else if (r.pending) {
                 const missedAt = ctx.missCard && ctx.missCard[k];
                 const since = missedAt === undefined ? Infinity : ctx.card - missedAt;
-                (since >= CFG.retryGap ? ready : waiting).push({ w: w, k: k, due: r.due });
+                (since >= CFG.retryGap ? ready : waiting).push({ w: w, k: k, due: r.due, wait: since < CFG.retryGap });
             } else if (r.due <= now) {
                 const answeredAt = ctx.missCard && ctx.missCard[k];
                 const gap = answeredAt === undefined ? Infinity : ctx.card - answeredAt;
-                (gap >= CFG.retryGap ? due : waiting).push({ w: w, k: k, due: r.due });
+                (gap >= CFG.retryGap ? due : waiting).push({ w: w, k: k, due: r.due, wait: gap < CFG.retryGap });
             }
         }
         const byDue = (a, b) => (a.due === b.due ? 0 : a.due < b.due ? -1 : 1);
@@ -136,7 +139,12 @@
     function pickNext(pool, recs, now, ctx) {
         const list = eligible(pool, recs, now, ctx);
         if (!list.length) return null;
-        const alt = list.find(c => c.k !== ctx.lastKey) || list[0];
+        // Never the same word twice in a row, and (when there is a choice) never the
+        // same kind of question twice in a row, so the session keeps changing shape.
+        const others = list.filter(c => c.k !== ctx.lastKey);
+        const open = others.filter(c => !c.wait);
+        const kind = c => kindOf(formatFor(recs[c.k] ? recs[c.k].lvl : 0));
+        const alt = open.find(c => kind(c) !== ctx.lastKind) || open[0] || others[0] || list[0];
         return { word: alt.w, key: alt.k, remaining: list.length, total: pool.length };
     }
 
@@ -231,7 +239,7 @@
     }
 
     const core = {
-        CFG: CFG, FORMATS: FORMATS, keyOf: keyOf, formatFor: formatFor, 
+        CFG: CFG, FORMATS: FORMATS, keyOf: keyOf, formatFor: formatFor, kindOf: kindOf, 
         newRec: newRec, grade: grade, eligible: eligible, pickNext: pickNext, buildPool: buildPool,
         setStats: setStats, normalizeTyped: normalizeTyped, withinOneEdit: withinOneEdit,
         checkTyped: checkTyped, formatWait: formatWait
@@ -410,7 +418,7 @@ function startMasterySession() {
         setWords: sel.words,
         recs: recs,
         counts: built,
-        ctx: { card: 0, missCard: {}, lastKey: null },
+        ctx: { card: 0, missCard: {}, lastKey: null, lastKind: null },
         q: null,
         stats: { answered: 0, correct: 0, promoted: new Set(), mastered: new Set(), lost: new Set(), missed: new Map() },
         startedAt: now
@@ -555,6 +563,7 @@ function masteryHandleAnswer(correct, extra) {
 
     S.ctx.card++;
     S.ctx.lastKey = q.key;
+    S.ctx.lastKind = MasteryCore.kindOf(q.fmt);
     S.ctx.missCard[q.key] = S.ctx.card;
 
     const st = S.stats;
