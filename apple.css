@@ -1,12 +1,11 @@
 /* =========================================================================
    apple.css: Apple Human Interface Guidelines look for the Home and Mastery
-   screens only. Everything is scoped to `.ah` / `body.ah-on`, so the other
-   pages (Reading, Library, Dashboard, Settings, ...) are not affected.
+   screens. Scoped to `.ah` / `body.ah-on` (Settings keeps its own styling).
 
    Principles applied: grouped backgrounds with inset grouped lists, large
    title, system typography, 44pt minimum targets, semantic colors that adapt
    to light/dark, an accent derived from the user's palette (--primary-*),
-   a bottom sheet with a grabber, safe areas, reduced motion, visible focus,
+   safe areas, reduced motion, visible focus,
    and no meaning carried by color alone (✓ / ✗ marks).
    ========================================================================= */
 
@@ -27,7 +26,6 @@
     --ah-red: #d70015;
     --ah-red-tint: rgba(255, 59, 48, 0.12);
     --ah-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-    --ah-sheet-bg: rgba(242, 242, 247, 0.94);
     --ah-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Inter", "Segoe UI", system-ui, sans-serif;
     --ah-serif: ui-serif, "New York", "Iowan Old Style", Georgia, "Times New Roman", serif;
 }
@@ -48,13 +46,12 @@
     --ah-red: #ff6961;
     --ah-red-tint: rgba(255, 69, 58, 0.18);
     --ah-shadow: none;
-    --ah-sheet-bg: rgba(28, 28, 30, 0.94);
 }
 
 body.ah-on { background: var(--ah-bg); }
-body.ah-sheet-open main { overflow: hidden; }
 
-.ah, .ah * { box-sizing: border-box; }
+.ah,
+.ah * { box-sizing: border-box; }
 .ah {
     font-family: var(--ah-font);
     color: var(--ah-label);
@@ -62,20 +59,17 @@ body.ah-sheet-open main { overflow: hidden; }
     letter-spacing: -0.011em;
 }
 .ah.hidden { display: none !important; }
-.ah button, .ah select, .ah input { font-family: inherit; }
+.ah button,
+.ah select,
+.ah input { font-family: inherit; }
 .ah button { -webkit-tap-highlight-color: transparent; cursor: pointer; }
 .ah :focus { outline: none; }
 .ah :focus-visible { outline: 3px solid var(--ah-accent-text); outline-offset: 2px; border-radius: 10px; }
 
-.ah-home, .ah-session { max-width: 640px; margin: 0 auto; }
+.ah-home,
+.ah-session { max-width: 640px; margin: 0 auto; }
 .ah-home { padding: 4px 0 40px; }
-
-.ah-sr {
-    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
-    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-}
 .ah-header { position: relative; }
-.ah-sr:focus-visible { top: 12px; right: 0; width: auto; height: 36px; margin: 0; clip: auto; padding: 0 12px; border-radius: 18px; background: var(--ah-fill-strong); color: var(--ah-label); font-size: 13px; pointer-events: none; }
 
 /* ---------- Header (large title) ---------- */
 .ah-header { padding: 16px 4px 12px; }
@@ -84,10 +78,12 @@ body.ah-sheet-open main { overflow: hidden; }
     letter-spacing: 0.01em; text-transform: uppercase; color: var(--ah-label-2);
 }
 .ah-large-title {
-    margin: 2px 0 0; font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: 0.37px;
+    margin: 2px 0 0; font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: 0.3px;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
 }
-.ah-streak { margin-top: 4px; font-size: 15px; line-height: 20px; color: var(--ah-label-2); }
+/* streak + words today, a quiet line under the greeting */
+.ah-streak { margin: 4px 0 0; font-size: 15px; line-height: 20px; color: var(--ah-label-2); }
+.ah-streak.hidden { display: none; }
 
 /* ---------- Cards ---------- */
 .ah-card {
@@ -124,7 +120,8 @@ body.ah-sheet-open main { overflow: hidden; }
     width: 44px; height: 44px; margin: -6px 0; border: 0; border-radius: 22px; background: transparent; color: var(--ah-accent-text);
 }
 .ah-icon-btn:disabled { color: var(--ah-label-3); cursor: default; }
-.ah-icon-btn svg, .ah-back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ah-icon-btn svg,
+.ah-back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .ah-icon-btn:active:not(:disabled) { background: var(--ah-fill); }
 
 /* ---------- Inset grouped lists ---------- */
@@ -155,37 +152,7 @@ body.ah-sheet-open main { overflow: hidden; }
 }
 .ah-select option { color: #000; }
 .ah-chev { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--ah-label-3); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.ah-row-icon {
-    display: inline-flex; align-items: center; justify-content: center; flex: none;
-    width: 30px; height: 30px; border-radius: 7px; background: var(--c, var(--ah-accent-bg));
-}
-.ah-row-icon svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ah-badge {
-    min-width: 24px; padding: 1px 8px; border-radius: 12px; background: var(--ah-red); color: #fff;
-    font-size: 15px; line-height: 22px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums;
-}
-.dark .ah-badge { color: #000; }
 .ah-row-static { align-items: flex-start; }
-
-/* ---------- Practice sheet ---------- */
-.ah-sheet-root { position: fixed; inset: 0; z-index: 70; }
-.ah-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.4); opacity: 0; transition: opacity 0.28s ease; }
-.ah-sheet-root.open .ah-scrim { opacity: 1; }
-.ah-sheet {
-    position: absolute; left: 0; right: 0; bottom: 0; width: 100%; max-width: 640px; margin: 0 auto;
-    max-height: 88vh; overflow-y: auto; overscroll-behavior: contain;
-    padding: 8px 16px max(20px, env(safe-area-inset-bottom));
-    background: var(--ah-sheet-bg); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px);
-    border-radius: 14px 14px 0 0; box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.18);
-    transform: translateY(100%); transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
-}
-.ah-sheet-root.open .ah-sheet { transform: translateY(0); }
-.ah-sheet .ah-group { box-shadow: none; }
-.dark .ah-sheet .ah-group { background: #2c2c2e; }
-.ah-grabber { width: 36px; height: 5px; margin: 0 auto 8px; border-radius: 3px; background: var(--ah-fill-strong); }
-.ah-sheet-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
-.ah-sheet-title { margin: 0; font-size: 20px; line-height: 25px; font-weight: 600; }
-.ah-sheet-head .ah-btn-text { margin-right: -12px; }
 
 /* ---------- Mastery session ---------- */
 .ah-session { padding: 4px 0 56px; }
@@ -228,7 +195,8 @@ body.ah-sheet-open main { overflow: hidden; }
 .ah-opt.is-wrong { background: var(--ah-red-tint); }
 .ah-opt.is-wrong .ah-opt-mark { color: var(--ah-red); }
 .ah-opt.is-dim { opacity: 0.72; }
-@media (hover: hover) { .ah-opt:not(:disabled):hover { background: var(--ah-fill); } }
+@media (hover: hover) { .ah-opt:not(:disabled):hover { background: var(--ah-fill); } 
+}
 
 .ah-typed { margin-top: 16px; }
 .ah-hint { margin: 0 0 12px; text-align: center; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 22px; letter-spacing: 0.18em; color: var(--ah-label-2); }
@@ -273,23 +241,24 @@ body.ah-sheet-open main { overflow: hidden; }
 /* ---------- Responsive + motion ---------- */
 @media (max-width: 360px) {
     .ah-stat-num { font-size: 19px; }
-    .ah-large-title { font-size: 30px; line-height: 36px; }
     .ah-hero-title { font-size: 24px; line-height: 30px; }
+
 }
 @media (min-width: 700px) {
     .ah-home { padding-top: 16px; }
     .ah-actions { flex-direction: row-reverse; }
+
 }
 @media (prefers-reduced-motion: reduce) {
-    .ah *, .ah-sheet, .ah-scrim { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    .ah * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
     .ah.fade-in { animation: none !important; }
+
 }
 @media (prefers-contrast: more) {
     :root { --ah-sep: rgba(60, 60, 67, 0.5); }
     .dark { --ah-sep: rgba(200, 200, 210, 0.5); }
-}
 
-.ah-sheet:focus, .ah-sheet:focus-visible { outline: none; }
+}
 
 .ah-icon-btn.hidden { display: none; }
 
@@ -306,10 +275,16 @@ body.ah-sheet-open main { overflow: hidden; }
 .ah-switch[aria-checked="true"] { background: rgb(var(--primary-600)); }
 .ah-switch[aria-checked="true"] .ah-switch-knob { transform: translateX(20px); }
 .ah-switch:focus-visible { outline: 3px solid rgb(var(--primary-500)); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .ah-switch, .ah-switch-knob { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ah-switch,
+.ah-switch-knob { transition: none; } 
+}
 
 /* No double-tap-to-zoom, and no tap delay: rapid taps (e.g. stepping through sets) all register */
-html, body, .ah button, .ah select, .ah-switch { touch-action: manipulation; }
+html,
+body,
+.ah button,
+.ah select,
+.ah-switch { touch-action: manipulation; }
 
 /* Answers revealed after a question: each option also shows its word/meaning */
 .ah-opt-sub { display: block; margin-top: 2px; font-family: var(--ah-font); font-size: 14px; line-height: 19px; font-weight: 400; color: var(--ah-label-2); }

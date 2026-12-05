@@ -1,9 +1,8 @@
 // =========================================================
 // MASTERY MODE
 //
-// A study mode with its own algorithm, separate from Quiz / Flashcard /
-// Match / Fill in the Blanks. In those modes a single correct answer marks
-// a word "mastered". Here a word has to climb a ladder:
+// The app's study mode. A word does not count as learned after one correct
+// answer; it has to climb a ladder:
 //
 //   level 0  new          -> shown as: word -> pick the meaning
 //   level 1  seen         -> shown as: meaning -> pick the word
@@ -20,9 +19,6 @@
 // answered correctly again later in the same session.
 //
 // State lives in localStorage key "greMasteryDB", keyed by "word|type".
-// This file never touches progressDB or missedWordsDB. The only link to the
-// rest of the app is recordWordGameStatus(): a word becomes "mastered" there
-// when it reaches level 5, and "bookmarked" if it later loses mastery.
 // =========================================================
 
 // ---------------------------------------------------------
@@ -259,10 +255,9 @@
 // ---------------------------------------------------------
 // 2. SESSION UI (browser only)
 // Uses these globals from index.js: vocabularyDB, flatWordList, catSelect,
-// setSelect, _navStack, _showScreen, safeLocalStorageGetJSON,
-// recordWordGameStatus, incrementGamification, getInflectedWordInfo,
-// applySuffixToWord, formatWordBySetting, showToast, haptic,
-// mode.
+// setSelect, showSetup, safeLocalStorageGetJSON, incrementGamification,
+// getInflectedWordInfo, applySuffixToWord, formatWordBySetting, showToast,
+// haptic.
 // ---------------------------------------------------------
 let masterySession = null;
 let _masteryFlat = null;
@@ -277,11 +272,6 @@ const MASTERY_FORMAT_LABELS = {
 };
 
 function masteryEl(id) { return document.getElementById(id); }
-
-function masteryIsActive() {
-    const scr = document.getElementById('mastery-screen');
-    return !!(masterySession && scr && !scr.classList.contains('hidden'));
-}
 
 function masteryLoadDB() { return safeLocalStorageGetJSON('greMasteryDB', {}); }
 
@@ -417,9 +407,6 @@ function startMasterySession() {
         startedAt: now
     };
 
-    mode = 'mastery';   // so recordWordGameStatus labels these words "Mastery" in the Library
-    if (sessionEndTimeout) { clearTimeout(sessionEndTimeout); sessionEndTimeout = null; }
-    _navStack = ['setup-screen', 'mastery-screen'];
     _showScreen('mastery-screen');
     masteryEl('mastery-subtitle').textContent = sel.title;
 
@@ -570,8 +557,6 @@ function masteryHandleAnswer(correct, extra) {
     if (!correct) st.missed.set(q.key, q.w);
 
     // Only a genuine climb to level 5 counts as "mastered" for the rest of the app.
-    if (res.event === 'mastered') recordWordGameStatus(q.w.word, 'mastered');
-    else if (res.event === 'lost') recordWordGameStatus(q.w.word, 'bookmarked');
     incrementGamification(q.w);
 
     masteryShowFeedback(q, res, correct, extra || {}, now);
@@ -754,9 +739,7 @@ function masteryShowSummary(idle, recs, words, now) {
 function exitMasterySession() {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     masterySession = null;
-    _navStack = ['setup-screen'];
-    _showScreen('setup-screen');
-    updateMasteryInfo();
+    showSetup();
 }
 
 // Called by the reset-progress handlers so a stale session can't write old data back.
@@ -764,8 +747,7 @@ function masteryAfterReset() {
     masterySession = null;
     const scr = masteryEl('mastery-screen');
     if (scr && !scr.classList.contains('hidden')) {
-        _navStack = ['setup-screen'];
-        _showScreen('setup-screen');
+        showSetup();
     }
     updateMasteryInfo();
 }
