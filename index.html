@@ -17,7 +17,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#0f172a">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="icon.svg">
+    <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,7 +80,7 @@
             </button>
             <div id="nav-branding" onclick="goToMainFromNav()" class="flex items-center gap-2 cursor-pointer select-none" title="Main Menu">
                 <svg class="w-8 h-8 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
-                <h1 id="nav-brand-title" class="text-xl font-bold tracking-tight hidden sm:block">GRE Vocab</h1>
+                <h1 class="text-xl font-bold tracking-tight hidden sm:block">GRE Vocab</h1>
             </div>
         </div>
         
@@ -118,10 +119,7 @@
             <div class="p-4 sm:p-5 space-y-5 overflow-y-auto">
                 <div class="flex items-center justify-between">
                     <span class="text-sm font-semibold text-slate-600 dark:text-slate-400">Auto-Pronounce Words</span>
-                    <label class="relative inline-flex items-center cursor-pointer">
-                        <input type="checkbox" switch id="setting-auto-pronounce" onchange="haptic(); toggleAutoPronounce(this.checked)" class="sr-only peer">
-                        <div class="w-11 h-6 bg-slate-200 dark:bg-neutral-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-slate-300 dark:after:border-slate-600 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
-                    </label>
+                    <button type="button" id="setting-auto-pronounce" role="switch" aria-checked="false" aria-label="Auto-Pronounce Words" onclick="toggleAutoPronounce()" class="ah-switch"><span class="ah-switch-knob"></span></button>
                 </div>
 
                 <hr class="border-slate-200 dark:border-neutral-800" />
@@ -138,7 +136,7 @@
                 <h1 id="ah-title" class="ah-large-title">Vocabulary</h1>
                 <div id="ah-streak" class="ah-streak hidden" aria-live="polite"></div>
                 <!-- Keyboard-accessible, visually hidden entry to the classic modes (long-pressing the title also opens it) -->
-                <button type="button" id="ah-modes-key" class="ah-sr" onclick="openPracticeSheet()">Open practice modes</button>
+                <button type="button" class="ah-sr" onclick="openPracticeSheet()">Open practice modes</button>
             </header>
 
             <section class="ah-card ah-hero" aria-labelledby="ah-hero-title">
@@ -179,7 +177,7 @@
             <p id="ah-set-note" class="ah-footnote ah-footnote-left"></p>
 
             <div id="ah-review-group" class="ah-group hidden">
-                <button type="button" id="review-btn" onclick="startReviewSession()" class="ah-row ah-row-button">
+                <button type="button" onclick="startReviewSession()" class="ah-row ah-row-button">
                     <span class="ah-row-title">Review missed words</span>
                     <span class="ah-row-trailing"><span id="missed-count" class="ah-badge">0</span>
                         <svg class="ah-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
@@ -268,6 +266,7 @@
                         <p class="ah-fb-line"><span id="mastery-fb-word" class="ah-fb-word"></span> <span id="mastery-fb-type" class="ah-pos"></span></p>
                         <p id="mastery-fb-def" class="ah-fb-def"></p>
                         <p id="mastery-fb-example" class="ah-fb-example"></p>
+                        <p id="mastery-fb-long" class="ah-fb-example"></p>
                         <p id="mastery-fb-level" class="ah-fb-level"></p>
                     </div>
                     <button type="button" onclick="masteryNext()" class="ah-btn ah-btn-primary ah-btn-block">Continue</button>
@@ -292,7 +291,7 @@
                                 <svg class="w-6 h-6 sm:w-7 sm:h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
                             </button>
                             <div id="card-front-type" class="hidden absolute top-6 sm:top-7 left-1/2 transform -translate-x-1/2 whitespace-nowrap font-sans text-lg sm:text-2xl font-normal italic opacity-50 select-none pointer-events-none" style="text-transform: none !important;"></div>
-                            <h2 id="card-front-word" class="font-serif text-4xl sm:text-6xl font-bold text-slate-800 dark:text-white tracking-tight capitalize select-none">word</h2>
+                            <h2 id="card-front-word" class="font-serif text-4xl sm:text-6xl font-bold text-slate-800 dark:text-white tracking-tight lowercase select-none">word</h2>
                             <div id="card-front-fillblanks" class="hidden font-serif text-lg sm:text-xl text-slate-700 dark:text-neutral-200 leading-relaxed max-w-xl text-center px-4 select-none"></div>
                             <p id="card-front-example" class="hidden font-serif italic text-base sm:text-lg text-slate-600 dark:text-slate-300 mt-6 px-4 max-w-md text-center fade-in-slow border-t border-slate-200 dark:border-neutral-800 pt-4 select-none"></p>
                             <div id="flashcard-hint" class="hidden absolute bottom-6 text-slate-400 dark:text-slate-500 text-sm font-medium animate-pulse">Tap to flip</div>
@@ -315,7 +314,7 @@
                             <button id="pronounce-btn-back" onclick="pronounceWord(event)" class="absolute top-4 right-4 sm:top-6 sm:right-6 p-3 rounded-full hover:bg-white/20 text-primary-200 hover:text-white transition-colors focus:outline-none" title="Pronounce word">
                                 <svg class="w-6 h-6 sm:w-7 sm:h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
                             </button>
-                            <h2 id="card-back-word" class="font-serif text-3xl sm:text-4xl font-bold mb-2.5 drop-shadow-md capitalize select-none">word</h2>
+                            <h2 id="card-back-word" class="font-serif text-3xl sm:text-4xl font-bold mb-2.5 drop-shadow-md lowercase select-none">word</h2>
                             <span id="card-back-type" class="px-3 py-1 bg-white/20 backdrop-blur-sm border border-white/30 rounded-full text-primary-50 text-[10.5px] sm:text-xs mb-4 uppercase tracking-wider font-semibold italic">type</span>
                             <p id="card-back-def" class="font-serif text-lg sm:text-xl font-medium leading-relaxed drop-shadow-sm select-none">definition</p>
                             <p id="card-back-example" class="hidden font-serif italic text-base sm:text-lg text-primary-100 mt-6 px-4 max-w-md text-center fade-in-slow border-t border-primary-400/30 pt-4 select-none"></p>

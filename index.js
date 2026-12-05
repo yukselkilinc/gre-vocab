@@ -57,18 +57,6 @@
             return changed;
         }
 
-        function migrateLastSeenToIndexes(list) {
-            let changed = false;
-            const migrated = list.map(entry => {
-                if (entry && typeof entry === 'object' && typeof entry.idx !== 'number') {
-                    changed = true;
-                    return { idx: getWordIndex(entry), isCorrect: entry.isCorrect };
-                }
-                return entry;
-            });
-            return { migrated, changed };
-        }
-
         // Reads a JSON value from localStorage without ever throwing. If the stored
         // value is corrupted (manual edit, interrupted write, browser bug, etc.),
         // a raw JSON.parse would throw synchronously and, at top-level, would stop
@@ -117,11 +105,6 @@
         if (migrateMissedWordsToIndexes(missedWordsDB)) {
             localStorage.setItem('greMissedWords', JSON.stringify(missedWordsDB));
         }
-        (function migrateLastSeenStorage() {
-            const list = safeLocalStorageGetJSON('greLastSeenWords', []);
-            const { migrated, changed } = migrateLastSeenToIndexes(list);
-            if (changed) localStorage.setItem('greLastSeenWords', JSON.stringify(migrated));
-        })();
         let progressDB = safeLocalStorageGetJSON('greProgressDB', {});
 
         // Swipe & Toss state variables
@@ -259,11 +242,6 @@
             });
         }
 
-        function _goBack() {
-            _navStack.pop();
-            _showScreen(_navStack[_navStack.length - 1] || 'setup-screen');
-        }
-
         function getFriendlyModeName(rawMode) {
             if (rawMode === 'mcq') return 'Quiz';
             if (rawMode === 'flashcard') return 'Flashcard';
@@ -369,39 +347,28 @@
         }
 
         function initSettings() {
-            const autoPronounce = document.getElementById('setting-auto-pronounce');
-            if (autoPronounce) autoPronounce.checked = localStorage.getItem('greAutoPronounce') === 'true';
+            const sw = document.getElementById('setting-auto-pronounce');
+            if (sw) sw.setAttribute('aria-checked', localStorage.getItem('greAutoPronounce') === 'true' ? 'true' : 'false');
         }
 
-        function toggleAutoPronounce(checked) {
-            localStorage.setItem('greAutoPronounce', checked);
-        }
-
-        function applyWordCase() {
-            const wordCase = localStorage.getItem('greWordCase') || 'lowercase';
-            const frontWord = document.getElementById('card-front-word');
-            const backWord = document.getElementById('card-back-word');
-            
-            frontWord.classList.remove('capitalize', 'lowercase', 'uppercase', 'normal-case');
-            backWord.classList.remove('capitalize', 'lowercase', 'uppercase', 'normal-case');
-            
-            frontWord.classList.add(wordCase);
-            backWord.classList.add(wordCase);
+        function toggleAutoPronounce() {
+            const sw = document.getElementById('setting-auto-pronounce');
+            const on = localStorage.getItem('greAutoPronounce') !== 'true';
+            localStorage.setItem('greAutoPronounce', on ? 'true' : 'false');
+            if (sw) sw.setAttribute('aria-checked', on ? 'true' : 'false');
+            haptic();
         }
 
         function resetProgress() {
                 if (!confirm('Reset all progress? This erases your study data on this device.')) return;
                 localStorage.removeItem('greMasteryDB');
                 if (typeof masteryAfterReset === 'function') masteryAfterReset();
-                localStorage.removeItem('greLastSeenWords');
-                localStorage.removeItem('greMissedWords');
+                                localStorage.removeItem('greMissedWords');
                 localStorage.removeItem('greProgressDB');
                 localStorage.removeItem('greStreak');
                 localStorage.removeItem('greLastStudyDate');
                 localStorage.removeItem('greWordsLearnedToday');
-                localStorage.removeItem('learned-words');
                 localStorage.removeItem('greWordStatuses');
-                localStorage.removeItem('greSyncMasteredToLearned');
                 missedWordsDB = {};
                 progressDB = {};
                 if (typeof initGamification === 'function') initGamification();
@@ -440,7 +407,6 @@
                 localStorage.setItem('greWordsLearnedToday', 0);
                 localStorage.setItem('greStreak', streak);
             }
-            updateGamificationUI(streak, wordsToday);
         }
 
         function incrementGamification(wordObj) {
@@ -486,25 +452,6 @@
             localStorage.setItem('grePracticedTodayDate', today);
             localStorage.setItem('grePracticedTodayKeys', JSON.stringify(Array.from(practicedTodaySet)));
             localStorage.setItem('greWordsLearnedToday', wordsToday);
-            updateGamificationUI(streak, wordsToday);
-        }
-
-        function updateGamificationUI(streak, wordsToday) {
-            const streakEl = document.getElementById('gamification-streak');
-            const wordsEl = document.getElementById('gamification-words');
-            if (streakEl) streakEl.innerText = streak;
-            if (wordsEl) wordsEl.innerText = wordsToday;
-        }
-
-        function addToLastSeen(wordObj, isCorrect) {
-            let lastSeen = safeLocalStorageGetJSON('greLastSeenWords', []);
-            const idx = getWordIndex(wordObj);
-            lastSeen = lastSeen.filter(w => w.idx !== idx);
-            const entry = { idx: idx, isCorrect: isCorrect };
-            lastSeen.unshift(entry);
-            lastSeen = lastSeen.slice(0, 10);
-            localStorage.setItem('greLastSeenWords', JSON.stringify(lastSeen));
-            incrementGamification(wordObj);
         }
 
         // =========================================================
@@ -1272,15 +1219,13 @@
                 }
             }
             document.getElementById('card-back-word').innerText = wordObj.word;
-            
-            applyWordCase();
+
             document.getElementById('card-back-type').innerText = wordObj.type;
             document.getElementById('card-back-def').innerText = wordObj.def;
 
             // Apply current collapse state
             if (mode === 'mcq') {
-                const autoShow = localStorage.getItem('greAutoShowSentences') === 'true';
-                isCardCollapsed = !autoShow;
+                isCardCollapsed = true;
             } else {
                 isCardCollapsed = false;
             }
@@ -1321,9 +1266,8 @@
             document.getElementById('pronounce-btn-front').classList.remove('hidden');
             document.getElementById('pronounce-btn-back').classList.remove('hidden');
             
-            const autoShow = localStorage.getItem('greAutoShowSentences') === 'true';
             if (wordObj.example) {
-                if (mode === 'mcq' || (mode === 'flashcard' && autoShow)) {
+                if (mode === 'mcq') {
                     document.getElementById('card-front-example').classList.remove('hidden');
                 } else {
                     document.getElementById('card-front-example').classList.add('hidden');
@@ -1954,7 +1898,7 @@
             matchedCount++;
             
             const madeMistake = matchingMistakes.has(wordObj.word);
-            addToLastSeen(wordObj, !madeMistake);
+            incrementGamification(wordObj);
             
             if (madeMistake) {
                 recordWordGameStatus(wordObj.word, 'bookmarked');
@@ -2084,7 +2028,7 @@
             if (isAnswered) return;
             isAnswered = true;
             const currentWordObj = appData[currentIndex];
-            addToLastSeen(currentWordObj, isCorrect);
+            incrementGamification(currentWordObj);
 
             if (!isCorrect) {
                 missedWordsDB[currentWordObj.word] = getWordIndex(currentWordObj);
@@ -2161,7 +2105,7 @@
 
         function processSelfRating(knewIt) {
             const currentWordObj = appData[currentIndex];
-            addToLastSeen(currentWordObj, knewIt);
+            incrementGamification(currentWordObj);
             if (!knewIt) {
                 missedWordsDB[currentWordObj.word] = getWordIndex(currentWordObj);
                 localStorage.setItem('greMissedWords', JSON.stringify(missedWordsDB));
@@ -2256,15 +2200,7 @@
         }
 
         function formatWordBySetting(word) {
-            const wordCase = localStorage.getItem('greWordCase') || 'lowercase';
-            if (wordCase === 'uppercase') {
-                return word.toUpperCase();
-            } else if (wordCase === 'capitalize') {
-                return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
-            } else if (wordCase === 'lowercase') {
-                return word.toLowerCase();
-            }
-            return word; // normal-case
+            return word.toLowerCase();
         }
 
         function applySuffixToWord(word, suffix) {
@@ -2378,7 +2314,7 @@
             isAnswered = true;
             
             const isCorrect = (selectedWordObj.word === correctWordObj.word);
-            addToLastSeen(correctWordObj, isCorrect);
+            incrementGamification(correctWordObj);
 
             if (!isCorrect) {
                 missedWordsDB[correctWordObj.word] = getWordIndex(correctWordObj);
@@ -2680,15 +2616,6 @@
 
         document.addEventListener('gesturestart', function(e) {
             e.preventDefault();
-        }, { passive: false });
-
-        let lastTouchEnd = 0;
-        document.addEventListener('touchend', function(e) {
-            const now = Date.now();
-            if (now - lastTouchEnd <= 300) {
-                e.preventDefault();
-            }
-            lastTouchEnd = now;
         }, { passive: false });
 
         // Disable iOS swipe-to-go-back gesture

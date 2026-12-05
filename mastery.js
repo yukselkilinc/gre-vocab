@@ -260,7 +260,7 @@
 // 2. SESSION UI (browser only)
 // Uses these globals from index.js: vocabularyDB, flatWordList, catSelect,
 // setSelect, _navStack, _showScreen, safeLocalStorageGetJSON,
-// recordWordGameStatus, addToLastSeen, getInflectedWordInfo,
+// recordWordGameStatus, incrementGamification, getInflectedWordInfo,
 // applySuffixToWord, formatWordBySetting, showToast, haptic,
 // mode.
 // ---------------------------------------------------------
@@ -385,8 +385,8 @@ function masteryBuildQuestion(w, rec) {
         const label = x => fmt === 'def'
             ? x.def
             : formatWordBySetting(suffix ? applySuffixToWord(x.word, suffix) : x.word);
-        const opts = [{ text: label(w), correct: true }]
-            .concat(masteryDistractors(w, 3).map(x => ({ text: label(x), correct: false })));
+        const opts = [{ text: label(w), correct: true, w: w }]
+            .concat(masteryDistractors(w, 3).map(x => ({ text: label(x), correct: false, w: x })));
         q.options = masteryShuffle(opts);
     } else {
         q.accepted = [w.word, cloze && cloze.answer];
@@ -572,7 +572,7 @@ function masteryHandleAnswer(correct, extra) {
     // Only a genuine climb to level 5 counts as "mastered" for the rest of the app.
     if (res.event === 'mastered') recordWordGameStatus(q.w.word, 'mastered');
     else if (res.event === 'lost') recordWordGameStatus(q.w.word, 'bookmarked');
-    addToLastSeen(q.w, correct);
+    incrementGamification(q.w);
 
     masteryShowFeedback(q, res, correct, extra || {}, now);
 }
@@ -596,6 +596,17 @@ function masteryShowFeedback(q, res, correct, extra, now) {
         btn.disabled = true;
         const opt = q.options[i];
         const mark = btn.querySelector('.ah-opt-mark');
+        // Reveal what every choice was: its meaning (word cards) or its word (meaning cards).
+        const body = btn.querySelector('.ah-opt-text');
+        if (body && opt.w && !body.querySelector('.ah-opt-sub')) {
+            const sub = masteryH('span', 'ah-opt-sub');
+            if (q.fmt === 'def') {
+                sub.appendChild(masteryH('b', '', formatWordBySetting(opt.w.word)));
+            } else {
+                sub.textContent = opt.w.def;
+            }
+            body.appendChild(sub);
+        }
         if (opt.correct) {
             btn.classList.add('is-correct');
             if (mark) mark.textContent = '✓';
@@ -632,22 +643,23 @@ function masteryShowFeedback(q, res, correct, extra, now) {
     masteryEl('mastery-fb-type').textContent = q.w.type || '';
     masteryEl('mastery-fb-def').textContent = q.w.def;
 
-    const exEl = masteryEl('mastery-fb-example');
-    exEl.innerHTML = '';
-    const sentence = q.w.example || q.w.long_example;
-    if (sentence) {
-        const m = getInflectedWordInfo(q.w.word, sentence);
-        if (m) {
-            exEl.appendChild(document.createTextNode(sentence.slice(0, m.index)));
-            exEl.appendChild(masteryH('strong', 'ah-em', sentence.slice(m.index, m.index + m.length)));
-            exEl.appendChild(document.createTextNode(sentence.slice(m.index + m.length)));
+    // Short and long example sentences, with the word highlighted in each.
+    const fillExample = (el, sentence) => {
+        el.innerHTML = '';
+        if (!sentence) { el.classList.add('hidden'); return; }
+        const hit = getInflectedWordInfo(q.w.word, sentence);
+        if (hit) {
+            el.appendChild(document.createTextNode(sentence.slice(0, hit.index)));
+            el.appendChild(masteryH('strong', 'ah-em', sentence.slice(hit.index, hit.index + hit.length)));
+            el.appendChild(document.createTextNode(sentence.slice(hit.index + hit.length)));
         } else {
-            exEl.textContent = sentence;
+            el.textContent = sentence;
         }
-        exEl.classList.remove('hidden');
-    } else {
-        exEl.classList.add('hidden');
-    }
+        el.classList.remove('hidden');
+    };
+    fillExample(masteryEl('mastery-fb-example'), q.w.example);
+    const longSentence = (q.w.long_example && q.w.long_example !== q.w.example) ? q.w.long_example : '';
+    fillExample(masteryEl('mastery-fb-long'), longSentence || (q.w.example ? '' : q.w.long_example));
 
     masteryEl('mastery-fb-level').textContent = masteryLevelLine(res, now);
 

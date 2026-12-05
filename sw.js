@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gre-vocab-v2';
+const CACHE_NAME = 'gre-vocab-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -9,6 +9,9 @@ const ASSETS_TO_CACHE = [
   './database.js',
   './manifest.json',
   './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png',
   'https://cdn.tailwindcss.com'
 ];
 
