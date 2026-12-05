@@ -338,12 +338,15 @@ function masteryFlat() {
     return out;
 }
 
-// n wrong answers. Mostly other words from the set being studied (so the options
-// are plausible and the set gets reinforced); now and then a word from anywhere
-// in the whole vocabulary, for variety. Same part of speech is preferred.
+// n wrong answers. Mostly other words from this session's own word list (so every
+// option is one you are studying right now and none can be ruled out as unfamiliar);
+// now and then a word from anywhere in the whole vocabulary, for variety. Same part
+// of speech is preferred. Falls back to the whole set, then everything, if the
+// session has too few words.
 const MASTERY_RANDOM_DISTRACTOR_CHANCE = 0.25;
 function masteryDistractors(w, n) {
     const flat = masteryFlat();
+    const sessionWords = (masterySession && masterySession.pool) || [];
     const setWords = (masterySession && masterySession.setWords) || flat;
     const word = w.word.toLowerCase();
     const type = (w.type || '').toLowerCase();
@@ -356,8 +359,8 @@ function masteryDistractors(w, n) {
         return any.length ? any[Math.floor(Math.random() * any.length)] : null;
     };
     for (let i = 0; i < n; i++) {
-        const first = Math.random() < MASTERY_RANDOM_DISTRACTOR_CHANCE ? flat : setWords;
-        const x = pickFrom(first) || pickFrom(setWords) || pickFrom(flat);
+        const first = Math.random() < MASTERY_RANDOM_DISTRACTOR_CHANCE ? flat : sessionWords;
+        const x = pickFrom(first) || pickFrom(sessionWords) || pickFrom(setWords) || pickFrom(flat);
         if (!x) break;
         usedWords.add(x.word.toLowerCase()); usedDefs.add(x.def);
         picked.push(x);
