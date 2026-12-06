@@ -120,7 +120,12 @@
             </header>
 
             <section class="ah-card ah-hero" aria-labelledby="ah-hero-title">
-                <p class="ah-eyebrow">Mastery</p>
+                <div class="ah-hero-row">
+                    <p class="ah-eyebrow">Mastery</p>
+                    <button id="words-open" type="button" class="ah-icon-btn ah-hero-list" onclick="showWords()" aria-label="View the words in this set" title="View words">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+                    </button>
+                </div>
                 <h2 id="ah-hero-title" class="ah-hero-title">Loading…</h2>
                 <div id="mastery-info" class="ah-stats" role="group" aria-label="Progress in this word set">
                     <div class="ah-stat"><span id="mastery-info-mastered" class="ah-stat-num ah-good">0</span><span class="ah-stat-label">Mastered</span></div>
@@ -155,6 +160,21 @@
                 </div>
             </div>
             <p id="ah-set-note" class="ah-footnote ah-footnote-left"></p>
+        </div>
+
+        <div id="words-screen" class="ah ah-words hidden w-full fade-in">
+            <header class="ah-words-bar">
+                <div class="ah-session-bar ah-words-bar-in">
+                    <button type="button" class="ah-btn ah-btn-text ah-back" onclick="showSetup()">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Back
+                    </button>
+                    <div class="ah-session-mid"><p id="words-title" class="ah-session-title">Words</p><p id="words-count" class="ah-session-sub"></p></div>
+                    <span></span>
+                </div>
+            </header>
+            <div class="ah-words-body">
+                <div id="words-list" class="ah-group"></div>
+            </div>
         </div>
 
         <div id="mastery-screen" class="ah ah-session hidden w-full flex-col items-stretch fade-in">

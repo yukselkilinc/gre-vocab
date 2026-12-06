@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gre-vocab-v13';
+const CACHE_NAME = 'gre-vocab-v20';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -28,7 +28,8 @@ self.addEventListener('install', (event) => {
 
 // Fetch Event: network first (so updates show up on the next load), cache when offline
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  // leave streaming media (pronunciation audio) alone; Safari needs real range responses for it
+  if (event.request.method !== 'GET' || event.request.destination === 'audio' || event.request.headers.has('range')) return;
   event.respondWith(
     fetch(event.request)
       .then((response) => {

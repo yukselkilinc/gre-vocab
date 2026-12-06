@@ -299,3 +299,31 @@ body,
 /* Answers revealed after a question: each option also shows its word/meaning */
 .ah-opt-sub { display: block; margin-top: 2px; font-family: var(--ah-font); font-size: 14px; line-height: 19px; font-weight: 400; color: var(--ah-label-2); }
 .ah-opt-sub b { font-weight: 600; color: var(--ah-label); }
+
+/* ---- Words of the selected set ---- */
+.ah-hero-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.ah-hero-row .ah-eyebrow { margin: 0; }
+.ah-hero-list { flex: none; width: 32px; height: 32px; margin: -8px -8px -4px 0; }
+.ah-hero-list.hidden { display: none; }
+.ah-hero-list svg { width: 20px; height: 20px; }
+.ah-words .ah-group > div + div { border-top: 0.5px solid var(--ah-sep); }
+.ah-tag { flex: none; margin-left: 10px; padding: 2px 9px; border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); }
+.ah-tag-mastered { --c: var(--ah-green); }
+.ah-tag-learning { --c: #c77700; }
+.ah-tag-due { --c: var(--ah-accent-text); }
+.ah-tag-new { --c: var(--ah-label-2); }
+.dark .ah-tag-learning { --c: #ffb340; }
+.ah-word-detail { padding: 0 16px 14px; }
+.ah-word-head { display: flex; align-items: flex-start; gap: 4px; }
+.ah-word-head .ah-fb-def { flex: 1 1 auto; margin: 0; }
+.ah-word-head .ah-icon-btn { flex: none; margin: -6px -10px 0 0; }
+
+.ah-words-bar { position: sticky; top: 0; z-index: 5; background: #ffffff; border-bottom: 1px solid rgba(60, 60, 67, 0.2); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    padding: max(1rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) 1rem max(1.5rem, env(safe-area-inset-left)); }
+.dark .ah-words-bar { background: #171717; border-bottom-color: rgba(255, 255, 255, 0.12); }
+.ah-words-bar-in { max-width: 640px; margin: 0 auto; }
+.ah-words-body { max-width: 640px; margin: 0 auto; padding: 16px max(1rem, env(safe-area-inset-right)) max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+@media (min-width: 700px) {
+    .ah-words-body { padding-top: 24px; }
+    .ah-words .ah-row-title { font-size: 19px; }
+}

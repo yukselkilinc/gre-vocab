@@ -58,7 +58,7 @@
 
         function _hideAllContentScreens() {
             document.body.classList.remove('ah-on');
-            ['setup-screen', 'settings-screen', 'mastery-screen'].forEach(id => {
+            ['setup-screen', 'settings-screen', 'mastery-screen', 'words-screen'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
                 el.classList.add('hidden');
@@ -69,16 +69,91 @@
         function _showScreen(id) {
             _hideAllContentScreens();
             // Home and Mastery get the grouped-background look.
-            if (id === 'setup-screen' || id === 'mastery-screen') document.body.classList.add('ah-on');
+            if (id === 'setup-screen' || id === 'mastery-screen' || id === 'words-screen') document.body.classList.add('ah-on');
             const el = document.getElementById(id);
             el.classList.remove('hidden');
             if (id === 'mastery-screen') el.classList.add('flex');
-            document.querySelector('main').style.paddingTop = id === 'mastery-screen' ? '0.5rem' : 'max(1.25rem, 2.5vh)';
+            const main = document.querySelector('main'), words = id === 'words-screen';
+            document.querySelector('nav').classList.toggle('hidden', words);   // the Words page has its own full-width top bar
+            main.style.paddingTop = words ? '0' : (id === 'mastery-screen' ? '0.5rem' : 'max(1.25rem, 2.5vh)');
+            main.style.paddingLeft = words ? '0' : 'max(1rem, env(safe-area-inset-left))';
+            main.style.paddingRight = words ? '0' : 'max(1rem, env(safe-area-inset-right))';
             if (id === 'setup-screen') {
                 updateSetOptions();
                 updateMasteryInfo();
                 renderHomeHeader();
             }
+        }
+
+        // ---- Words of the selected set: tap a word to open its details ----
+        function showWords() {
+            const sel = masteryCollectWords();
+            if (sel.random) return;
+            _showScreen('words-screen');
+            const recs = masteryLoadDB(), now = Date.now();
+            document.getElementById('words-title').textContent = sel.title;
+            document.getElementById('words-count').textContent = sel.words.length + (sel.words.length === 1 ? ' word' : ' words');
+            const list = document.getElementById('words-list');
+            list.innerHTML = '';
+            _wordOpen = null;
+            sel.words.forEach(w => list.appendChild(wordsRow(w, MasteryCore.statusOf(recs[MasteryCore.keyOf(w)], now))));
+            document.querySelector('main').scrollTop = 0;
+        }
+
+        let _wordOpen = null;   // only one word is expanded at a time
+
+        function wordsRow(w, status) {
+            const wrap = document.createElement('div');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'ah-row ah-row-button';
+            btn.setAttribute('aria-expanded', 'false');
+            btn.innerHTML = '<span class="ah-row-title"><span class="ah-opt-word"></span> <span class="ah-pos"></span></span><span class="ah-tag"></span>';
+            btn.querySelector('.ah-opt-word').textContent = formatWordBySetting(w.word);
+            btn.querySelector('.ah-pos').textContent = w.type || '';
+            const tag = btn.querySelector('.ah-tag');
+            tag.textContent = status;
+            tag.classList.add('ah-tag-' + status.toLowerCase());
+            let detail = null;
+            const close = () => { if (detail) { detail.remove(); detail = null; } btn.setAttribute('aria-expanded', 'false'); if (_wordOpen === close) _wordOpen = null; };
+            btn.onclick = () => {
+                if (detail) { close(); return; }
+                if (_wordOpen) _wordOpen();
+                detail = document.createElement('div');
+                detail.className = 'ah-word-detail';
+                const head = document.createElement('div');
+                head.className = 'ah-word-head';
+                const def = document.createElement('p');
+                def.className = 'ah-fb-def';
+                def.textContent = w.def || '';
+                const say = document.createElement('button');
+                say.type = 'button';
+                say.className = 'ah-icon-btn';
+                say.setAttribute('aria-label', 'Pronounce ' + w.word);
+                say.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg>';
+                say.onclick = e => { e.stopPropagation(); masterySpeak(w.word, true); };
+                head.appendChild(def);
+                head.appendChild(say);
+                detail.appendChild(head);
+                if (w.syns && w.syns.length) {
+                    const s = document.createElement('div');
+                    s.className = 'ah-fb-syn';
+                    w.syns.forEach(x => { const c = document.createElement('span'); c.className = 'ah-chip'; c.textContent = formatWordBySetting(x); s.appendChild(c); });
+                    detail.appendChild(s);
+                }
+                [w.example, w.long_example].forEach(sentence => {
+                    if (!sentence) return;
+                    const p = document.createElement('p');
+                    p.className = 'ah-fb-example';
+                    masteryFillHighlighted(p, w.word, sentence);
+                    detail.appendChild(p);
+                });
+                wrap.appendChild(detail);
+                btn.setAttribute('aria-expanded', 'true');
+                _wordOpen = close;
+            };
+            wrap.appendChild(btn);
+            return wrap;
         }
 
         function showSetup() {
