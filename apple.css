@@ -222,9 +222,19 @@ body.ah-on { background: var(--ah-bg); }
 .ah-fb-word { font-family: var(--ah-serif); font-size: 26px; line-height: 32px; font-weight: 500; }
 .ah-fb-line .ah-pos { display: inline; margin: 0 0 0 4px; }
 .ah-fb-def { margin: 4px 0 0; font-size: 17px; line-height: 24px; }
-.ah-fb-example { margin: 8px 0 0; font-size: 15px; line-height: 21px; font-style: italic; color: var(--ah-label-2); }
+.ah-fb-example { position: relative; padding-left: 14px; margin: 8px 0 0; font-size: 15px; line-height: 21px; font-style: italic; color: var(--ah-label-2); }
+.ah-fb-example::before { content: '\00b7'; position: absolute; left: 2px; font-style: normal; font-weight: 700; }
 .ah-fb-example.hidden { display: none; }
 .ah-em { font-style: normal; font-weight: 600; color: var(--ah-accent-text); }
+.ah-fb-syn { margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px 6px; }
+.ah-fb-syn.hidden { display: none; }
+.ah-chip {
+    --chip-bg: #ffffff; --chip-edge: rgba(60, 60, 67, 0.28); --chip-glow: rgba(0, 0, 0, 0.14); --chip-hi: rgba(255, 255, 255, 0.95);
+    padding: 3px 10px 4px; border-radius: 9px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ah-label);
+    background: var(--chip-bg);
+    box-shadow: inset 0 1px 0 var(--chip-hi), 0 2px 0 var(--chip-edge), 0 4px 8px var(--chip-glow);
+}
+.dark .ah-chip { --chip-bg: rgba(255, 255, 255, 0.13); --chip-edge: rgba(0, 0, 0, 0.55); --chip-glow: rgba(0, 0, 0, 0.35); --chip-hi: rgba(255, 255, 255, 0.2); }
 .ah-fb-level { margin: 12px 0 0; font-size: 13px; line-height: 18px; color: var(--ah-label-2); }
 .ah-feedback .ah-btn-block { margin-top: 12px; }
 

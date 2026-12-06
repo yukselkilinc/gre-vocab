@@ -648,6 +648,16 @@ function masteryShowFeedback(q, res, correct, extra, now) {
     masteryEl('mastery-fb-type').textContent = q.w.type || '';
     masteryEl('mastery-fb-def').textContent = q.w.def;
 
+    const synEl = masteryEl('mastery-fb-syn');
+    const syns = q.w.syns || [];
+    synEl.innerHTML = '';
+    if (syns.length) {
+        syns.forEach(x => synEl.appendChild(masteryH('span', 'ah-chip', formatWordBySetting(x))));
+        synEl.classList.remove('hidden');
+    } else {
+        synEl.classList.add('hidden');
+    }
+
     // Short and long example sentences, with the word highlighted in each.
     const fillExample = (el, sentence) => {
         el.innerHTML = '';
