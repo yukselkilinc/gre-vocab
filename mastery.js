@@ -6,9 +6,9 @@
 //
 //   level 0  new          -> shown as: word -> pick the meaning
 //   level 1  seen         -> shown as: meaning -> pick the word
-//   level 2  familiar     -> shown as: sentence with a blank -> pick the word
-//   level 3  solid        -> shown as: sentence with a blank -> type the word (first letter given)
-//   level 4  strong       -> shown as: sentence with a blank -> type the word (no hint)
+//   level 2  familiar     -> shown as: synonyms -> pick the word
+//   level 3  solid        -> shown as: sentence with a blank -> pick the word
+//   level 4  strong       -> shown as: sentence with a blank -> type the word (once per word)
 //   level 5  MASTERED     -> done; never scheduled again
 //
 // Each correct answer moves a word up one level and the next question for it
@@ -43,14 +43,11 @@
     };
 
     // Question format used at each level.
-    const FORMATS = ['def', 'word', 'cloze', 'typeHint', 'type', 'type'];
+    const FORMATS = ['def', 'word', 'syn', 'cloze', 'type'];
 
     function keyOf(w) {
         return String(w.word).trim().toLowerCase() + '|' + String(w.type || '').trim().toLowerCase();
     }
-
-    // Typing with and without the hint feel the same, so they count as one kind of question.
-    function kindOf(fmt) { return fmt === 'typeHint' || fmt === 'type' ? 'typed' : fmt; }
 
     function formatFor(level) {
         return FORMATS[Math.max(0, Math.min(level, FORMATS.length - 1))];
@@ -143,7 +140,7 @@
         // same kind of question twice in a row, so the session keeps changing shape.
         const others = list.filter(c => c.k !== ctx.lastKey);
         const open = others.filter(c => !c.wait);
-        const kind = c => kindOf(formatFor(recs[c.k] ? recs[c.k].lvl : 0));
+        const kind = c => formatFor(recs[c.k] ? recs[c.k].lvl : 0);
         const alt = open.find(c => kind(c) !== ctx.lastKind) || open[0] || others[0] || list[0];
         return { word: alt.w, key: alt.k, remaining: list.length, total: pool.length };
     }
@@ -239,7 +236,7 @@
     }
 
     const core = {
-        CFG: CFG, FORMATS: FORMATS, keyOf: keyOf, formatFor: formatFor, kindOf: kindOf, 
+        CFG: CFG, FORMATS: FORMATS, keyOf: keyOf, formatFor: formatFor, 
         newRec: newRec, grade: grade, eligible: eligible, pickNext: pickNext, buildPool: buildPool,
         setStats: setStats, normalizeTyped: normalizeTyped, withinOneEdit: withinOneEdit,
         checkTyped: checkTyped, formatWait: formatWait
@@ -263,9 +260,9 @@ const MASTERY_LEVEL_NAMES = ['New', 'Seen', 'Familiar', 'Solid', 'Strong', 'Mast
 const MASTERY_FORMAT_LABELS = {
     def: 'Pick the meaning',
     word: 'Pick the word',
+    syn: 'Find the word from its synonyms',
     cloze: 'Fill the blank',
-    typeHint: 'Type it · first letter given',
-    type: 'Type it · from memory'
+    type: 'Type the missing word'
 };
 
 function masteryEl(id) { return document.getElementById(id); }
@@ -344,7 +341,7 @@ function masteryFlat() {
 // of speech is preferred. Falls back to the whole set, then everything, if the
 // session has too few words.
 const MASTERY_RANDOM_DISTRACTOR_CHANCE = 0.25;
-function masteryDistractors(w, n) {
+function masteryDistractors(w, n, exclude) {
     const flat = masteryFlat();
     const sessionWords = (masterySession && masterySession.pool) || [];
     const setWords = (masterySession && masterySession.setWords) || flat;
@@ -352,7 +349,7 @@ function masteryDistractors(w, n) {
     const type = (w.type || '').toLowerCase();
     const usedWords = new Set([word]), usedDefs = new Set([w.def]);
     const picked = [];
-    const usable = x => !usedWords.has(x.word.toLowerCase()) && !usedDefs.has(x.def);
+    const usable = x => !usedWords.has(x.word.toLowerCase()) && !usedDefs.has(x.def) && !(exclude && exclude(x));
     const pickFrom = list => {
         const same = list.filter(x => usable(x) && (x.type || '').toLowerCase() === type);
         const any = same.length ? same : list.filter(usable);
@@ -382,26 +379,33 @@ function masteryMakeCloze(w) {
     };
 }
 
+// For synonym questions: a wrong option must not be one of the shown synonyms, and must not
+// list any of them as its own synonym (it would then be a defensible answer).
+function masterySynClash(shown) {
+    const set = new Set(shown.map(s => s.toLowerCase()));
+    return x => set.has(x.word.toLowerCase()) || (x.syns || []).some(s => set.has(String(s).toLowerCase()));
+}
+
 function masteryBuildQuestion(w, rec) {
     const lvl = rec ? rec.lvl : 0;
     let fmt = MasteryCore.formatFor(lvl);
     const cloze = masteryMakeCloze(w);
-    if (fmt === 'cloze' && !cloze) fmt = 'word';   // no usable sentence: use the meaning->word format instead
+    const syns = (w.syns || []).filter(x => x && x.toLowerCase() !== w.word.toLowerCase());
+    if (fmt === 'syn' && syns.length < 2) fmt = 'word';   // not enough synonyms: use the meaning->word format instead
+    if (fmt === 'cloze' && !cloze) fmt = 'word';          // no usable sentence: same fallback
     const q = { w: w, key: MasteryCore.keyOf(w), lvl: lvl, fmt: fmt, cloze: cloze, answered: false, options: null };
+    if (fmt === 'syn') q.syns = masteryShuffle(syns.slice()).slice(0, 5);
 
-    if (fmt === 'def' || fmt === 'word' || fmt === 'cloze') {
+    if (fmt === 'def' || fmt === 'word' || fmt === 'syn' || fmt === 'cloze') {
         const suffix = (fmt === 'cloze' && cloze) ? cloze.suffix : '';
         const label = x => fmt === 'def'
             ? x.def
             : formatWordBySetting(suffix ? applySuffixToWord(x.word, suffix) : x.word);
         const opts = [{ text: label(w), correct: true, w: w }]
-            .concat(masteryDistractors(w, 3).map(x => ({ text: label(x), correct: false, w: x })));
+            .concat(masteryDistractors(w, 3, fmt === 'syn' ? masterySynClash(q.syns) : null).map(x => ({ text: label(x), correct: false, w: x })));
         q.options = masteryShuffle(opts);
     } else {
         q.accepted = [w.word, cloze && cloze.answer];
-        // hint: first letter plus one underscore per remaining letter, spaces kept
-        const base = w.word.trim();
-        q.hint = base.split('').map((ch, i) => (ch === ' ' ? '  ' : (i === 0 ? ch.toUpperCase() : '_'))).join(' ');
     }
     return q;
 }
@@ -489,7 +493,10 @@ function masteryRenderQuestion(q) {
     if (q.fmt === 'def') {
         promptEl.className = 'ah-prompt ah-prompt-word';
         promptEl.textContent = formatWordBySetting(q.w.word);
-    } else if (q.fmt === 'word' || (!q.cloze && (q.fmt === 'typeHint' || q.fmt === 'type'))) {
+    } else if (q.fmt === 'syn') {
+        promptEl.className = 'ah-prompt ah-prompt-syn';
+        q.syns.forEach(x => promptEl.appendChild(masteryH('span', 'ah-chip', formatWordBySetting(x))));
+    } else if (q.fmt === 'word' || (!q.cloze && q.fmt === 'type')) {
         promptEl.className = 'ah-prompt ah-prompt-text';
         promptEl.textContent = q.w.def;
     } else {
@@ -519,9 +526,6 @@ function masteryRenderQuestion(q) {
     } else {
         optsEl.classList.add('hidden');
         typedEl.classList.remove('hidden');
-        const hintEl = masteryEl('mastery-hint');
-        if (q.fmt === 'typeHint') { hintEl.textContent = q.hint; hintEl.classList.remove('hidden'); }
-        else { hintEl.textContent = ''; hintEl.classList.add('hidden'); }
         const input = masteryEl('mastery-input');
         input.value = '';
         input.disabled = false;
@@ -566,7 +570,7 @@ function masteryHandleAnswer(correct, extra) {
 
     S.ctx.card++;
     S.ctx.lastKey = q.key;
-    S.ctx.lastKind = MasteryCore.kindOf(q.fmt);
+    S.ctx.lastKind = q.fmt;
     S.ctx.missCard[q.key] = S.ctx.card;
 
     const st = S.stats;
@@ -684,13 +688,57 @@ function masteryShowFeedback(q, res, correct, extra, now) {
 
 }
 
+// Speech notes (iOS Safari is picky):
+//  - speak() right after cancel() is silently dropped, so only cancel when something is
+//    actually playing/queued, and then give it a moment;
+//  - the utterance must stay referenced until it ends or Safari may garbage-collect it mid-speech;
+//  - speaking is only allowed after a user gesture, so the first tap anywhere "unlocks" it
+//    (that is what lets Auto-Pronounce work on a card the user hasn't tapped);
+//  - an explicit English voice is chosen, because an empty default voice list is common on iOS.
+let _masteryUtter = null, _masterySpeechUnlocked = false;
+
+function masteryEnglishVoice() {
+    let voices = [];
+    try { voices = window.speechSynthesis.getVoices() || []; } catch (e) {}
+    return voices.find(v => v.lang === 'en-US' && v.localService)
+        || voices.find(v => v.lang === 'en-US')
+        || voices.find(v => /^en[-_]/i.test(v.lang))
+        || null;
+}
+
+function masteryUnlockSpeech() {
+    if (_masterySpeechUnlocked || !('speechSynthesis' in window)) return;
+    _masterySpeechUnlocked = true;
+    try {
+        const u = new SpeechSynthesisUtterance(' ');
+        u.volume = 0;
+        window.speechSynthesis.speak(u);
+    } catch (e) { /* optional */ }
+}
+['touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, masteryUnlockSpeech, { once: true, capture: true, passive: true }));
+if ('speechSynthesis' in window && 'onvoiceschanged' in window.speechSynthesis) {
+    window.speechSynthesis.onvoiceschanged = () => {};   // makes Safari/Chrome populate getVoices()
+}
+
 function masterySpeak(word) {
     if (!('speechSynthesis' in window)) return;
+    const synth = window.speechSynthesis;
+    const say = () => {
+        try {
+            const u = new SpeechSynthesisUtterance(word);
+            u.lang = 'en-US';
+            u.rate = 0.9;
+            const v = masteryEnglishVoice();
+            if (v) u.voice = v;
+            _masteryUtter = u;
+            u.onend = u.onerror = () => { if (_masteryUtter === u) _masteryUtter = null; };
+            if (synth.paused) synth.resume();
+            synth.speak(u);
+        } catch (e) { /* speech is optional */ }
+    };
     try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(word);
-        u.lang = 'en-US';
-        window.speechSynthesis.speak(u);
+        if (synth.speaking || synth.pending) { synth.cancel(); setTimeout(say, 80); }
+        else say();
     } catch (e) { /* speech is optional */ }
 }
 
