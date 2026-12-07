@@ -38,6 +38,72 @@
         }
 
         // =========================================================
+        // 1b. PRONUNCIATION (recorded audio, accent & playback)
+        // =========================================================
+        // Recordings live in ./audio/<accent>/<slug>.mp3.
+        // Only words that have a real recording in the chosen accent get a speaker button.
+        // One shared <audio> element is "unlocked" by the first tap anywhere, so
+        // Auto-Pronounce may play later without a tap (iOS).
+        const PRONUNCIATION_ACCENTS = ['us', 'au', 'gb'];
+        const PRONUNCIATION_SILENCE = 'data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+        let _pronunciationVoiceEl = null, _pronunciationAudioUnlocked = false;
+
+        function pronunciationAccent() {
+            let a = null;
+            try { a = localStorage.getItem('greAccent'); } catch (e) {}
+            return PRONUNCIATION_ACCENTS.indexOf(a) >= 0 ? a : 'us';
+        }
+
+        function pronunciationAudioSlug(word) {
+            return String(word).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        }
+
+        function pronunciationHasRecording(word) {
+            return !!pronunciationAudioSlug(word);
+        }
+
+        function pronunciationRecordingNote() {
+            const slugs = new Set(flatWordList.map(w => pronunciationAudioSlug(w.word)));
+            return slugs.size.toLocaleString() + ' words have a recording in this accent.';
+        }
+
+        function pronunciationVoiceEl() {
+            if (!_pronunciationVoiceEl) {
+                _pronunciationVoiceEl = new Audio();
+                _pronunciationVoiceEl.setAttribute('playsinline', '');
+                _pronunciationVoiceEl.preload = 'auto';
+            }
+            return _pronunciationVoiceEl;
+        }
+
+        function unlockPronunciationAudio() {
+            if (_pronunciationAudioUnlocked) return;
+            _pronunciationAudioUnlocked = true;
+            try {
+                const a = pronunciationVoiceEl();
+                a.src = PRONUNCIATION_SILENCE;
+                const p = a.play(); if (p && p.catch) p.catch(() => {});
+            } catch (e) { /* optional */ }
+        }
+        ['touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlockPronunciationAudio, { once: true, capture: true, passive: true }));
+
+        function stopPronunciation() {
+            try { if (_pronunciationVoiceEl) _pronunciationVoiceEl.pause(); } catch (e) {}
+        }
+
+        function speakWord(word, userTap) {
+            const slug = pronunciationAudioSlug(word);
+            if (!slug || !pronunciationHasRecording(word)) return;
+            try {
+                const a = pronunciationVoiceEl();
+                a.onerror = () => { if (userTap && typeof showToast === 'function') showToast('Could not play this recording', 'error'); };
+                a.src = 'audio/' + pronunciationAccent() + '/' + slug + '.mp3';
+                const p = a.play();
+                if (p && p.catch) p.catch(() => {});
+            } catch (e) { /* audio is optional */ }
+        }
+
+        // =========================================================
         // 2. THEME, SCREENS & TOASTS
         // =========================================================
         function initThemeIcon() {
@@ -131,9 +197,9 @@
                 say.className = 'ah-icon-btn';
                 say.setAttribute('aria-label', 'Pronounce ' + w.word);
                 say.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg>';
-                say.onclick = e => { e.stopPropagation(); masterySpeak(w.word, true); };
+                say.onclick = e => { e.stopPropagation(); speakWord(w.word, true); };
                 head.appendChild(def);
-                head.appendChild(say);
+                if (pronunciationHasRecording(w.word)) head.appendChild(say);
                 detail.appendChild(head);
                 if (w.syns && w.syns.length) {
                     const s = document.createElement('div');
@@ -233,6 +299,20 @@
         function initSettings() {
             const sw = document.getElementById('setting-auto-pronounce');
             if (sw) sw.setAttribute('aria-checked', localStorage.getItem('greAutoPronounce') === 'true' ? 'true' : 'false');
+            renderAccentPicker();
+        }
+
+        function renderAccentPicker() {
+            const cur = pronunciationAccent();
+            document.querySelectorAll('#accent-list .ah-acc').forEach(b => b.setAttribute('aria-checked', b.dataset.accent === cur ? 'true' : 'false'));
+            const note = document.getElementById('accent-note');
+            if (note) note.textContent = pronunciationRecordingNote();
+        }
+
+        function setAccent(id) {
+            try { localStorage.setItem('greAccent', id); } catch (e) {}
+            renderAccentPicker();
+            haptic();
         }
 
         function toggleAutoPronounce() {

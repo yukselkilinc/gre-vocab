@@ -459,7 +459,7 @@ function masteryNext() {
     masteryUpdateProgress(pick, S);
     if (!pick) { masteryShowSummary(false); return; }
 
-    masteryStopAudio();
+    stopPronunciation();
     S.q = masteryBuildQuestion(pick.word, S.recs[pick.key] || null);
     masteryRenderQuestion(S.q);
 }
@@ -479,9 +479,8 @@ function masteryRenderQuestion(q) {
     masteryEl('mastery-format-label').textContent = MASTERY_FORMAT_LABELS[q.fmt];
 
     // The speaker only exists on cards that already show the word; on meaning/sentence cards it would give the answer away.
-    const speakBtn = masteryEl('mastery-speak');
-    if (speakBtn) speakBtn.classList.toggle('hidden', q.fmt !== 'def');
-    if (q.fmt === 'def' && localStorage.getItem('greAutoPronounce') === 'true') masterySpeak(q.w.word, false);
+    masteryUpdateSpeaker();
+    if (q.fmt === 'def' && localStorage.getItem('greAutoPronounce') === 'true') speakWord(q.w.word, false);
 
     // level pips
     const pips = masteryEl('mastery-pips');
@@ -688,25 +687,6 @@ function masteryShowFeedback(q, res, correct, extra, now) {
 
 }
 
-// Pronunciation: every word has a small pre-recorded clip in ./audio/<slug>.mp3, played
-// from the app's own files (no speech engine, no network). One shared <audio> element is
-// "unlocked" by the first tap anywhere, so Auto-Pronounce may play later without a tap (iOS).
-const MASTERY_SILENCE = 'data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
-let _masteryVoiceEl = null, _masteryAudioUnlocked = false;
-
-function masteryAudioSlug(word) {
-    return String(word).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-}
-
-function masteryVoiceEl() {
-    if (!_masteryVoiceEl) {
-        _masteryVoiceEl = new Audio();
-        _masteryVoiceEl.setAttribute('playsinline', '');
-        _masteryVoiceEl.preload = 'auto';
-    }
-    return _masteryVoiceEl;
-}
-
 // Puts `sentence` into `el` with the word (or its inflected form) in bold accent colour.
 function masteryFillHighlighted(el, word, sentence) {
     el.innerHTML = '';
@@ -720,35 +700,16 @@ function masteryFillHighlighted(el, word, sentence) {
     }
 }
 
-function masteryUnlockAudio() {
-    if (_masteryAudioUnlocked) return;
-    _masteryAudioUnlocked = true;
-    try {
-        const a = masteryVoiceEl();
-        a.src = MASTERY_SILENCE;
-        const p = a.play(); if (p && p.catch) p.catch(() => {});
-    } catch (e) { /* optional */ }
-}
-['touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, masteryUnlockAudio, { once: true, capture: true, passive: true }));
-
-function masteryStopAudio() {
-    try { if (_masteryVoiceEl) _masteryVoiceEl.pause(); } catch (e) {}
-}
-
-function masterySpeak(word, userTap) {
-    const slug = masteryAudioSlug(word);
-    if (!slug) return;
-    try {
-        const a = masteryVoiceEl();
-        a.onerror = () => { if (userTap && typeof showToast === 'function') showToast('No recording for this word', 'error'); };
-        a.src = 'audio/' + slug + '.mp3';
-        const p = a.play();
-        if (p && p.catch) p.catch(() => {});
-    } catch (e) { /* audio is optional */ }
+// Show the speaker only on cards that already display the word (it would give the answer away
+// on the others).
+function masteryUpdateSpeaker() {
+    const q = masterySession && masterySession.q;
+    const speakBtn = masteryEl('mastery-speak');
+    if (speakBtn && q) speakBtn.classList.toggle('hidden', !(q.fmt === 'def' && pronunciationHasRecording(q.w.word)));
 }
 
 function masterySpeakCurrent() {
-    if (masterySession && masterySession.q && masterySession.q.fmt === 'def') masterySpeak(masterySession.q.w.word, true);
+    if (masterySession && masterySession.q && masterySession.q.fmt === 'def') speakWord(masterySession.q.w.word, true);
 }
 
 // ---- summary / idle screen ----
@@ -820,7 +781,7 @@ function masteryShowSummary(idle, recs, words, now) {
 }
 
 function exitMasterySession() {
-    masteryStopAudio();
+    stopPronunciation();
     masterySession = null;
     showSetup();
 }
